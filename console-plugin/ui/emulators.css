@@ -1,0 +1,248 @@
+/* 模拟器页。从中控台自带版搬来，只加了页面范围限定；颜色和公共控件用中控台外壳的。 */
+#view-emulators {
+  max-width: 1080px;
+}
+
+#view-emulators .emu-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+#view-emulators .emu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#view-emulators .emu-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  user-select: text;
+}
+
+#view-emulators .emu-card.is-held {
+  border-left: 3px solid var(--accent);
+}
+
+#view-emulators .emu-card.is-warn {
+  border-left: 3px solid var(--warn-fg);
+}
+
+#view-emulators .emu-card.is-danger {
+  border-left: 3px solid var(--danger-fg);
+}
+
+#view-emulators .emu-events {
+  margin-top: 14px;
+}
+
+#view-emulators .emu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--surface-subtle);
+}
+
+#view-emulators .emu-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+#view-emulators .emu-kind {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+}
+
+#view-emulators .emu-kind.mumu {
+  background: var(--info-bg);
+  border-color: var(--info-bd);
+  color: var(--info-fg);
+}
+
+#view-emulators .emu-name {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+#view-emulators .emu-id {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+#view-emulators .emu-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#view-emulators .emu-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#view-emulators .emu-body {
+  padding: 12px 16px;
+}
+
+#view-emulators .emu-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#view-emulators .emu-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#view-emulators .emu-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#view-emulators .emu-val {
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#view-emulators .emu-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+#view-emulators .emu-strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+#view-emulators .emu-muted {
+  color: var(--text-muted);
+}
+
+#view-emulators .emu-chip-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+#view-emulators .emu-task-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+#view-emulators .emu-task-chip:hover:not(.static) {
+  background: var(--surface-hover);
+  border-color: var(--accent-border);
+}
+
+#view-emulators .emu-task-chip.static {
+  cursor: default;
+}
+
+#view-emulators .emu-task-meta {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+#view-emulators .emu-note {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#view-emulators .emu-note.warn {
+  border-color: var(--warn-bd);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+#view-emulators .emu-note.danger {
+  border-color: var(--danger-bd);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+#view-emulators .emu-note.info {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text-secondary);
+}
+
+#view-emulators .emu-foot-note {
+  margin: 14px 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 680px) {
+  #view-emulators .emu-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

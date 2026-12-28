@@ -1,0 +1,23 @@
+name: 问题反馈
+description: 报告可复现的异常
+body:
+  - type: markdown
+    attributes:
+      value: 请先脱敏，去掉日志和截图中的账号、路径、设备串号和凭据。漏洞请走私密报告。
+  - type: input
+    id: versions
+    attributes:
+      label: EmuWarden、Windows 和模拟器版本
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤、预期结果和实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏后的相关日志片段
+      render: text

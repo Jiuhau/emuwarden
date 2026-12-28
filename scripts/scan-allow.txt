@@ -1,0 +1,11 @@
+# 扫描白名单：文件通配 | 命中内容要匹配的正则 | 保留理由
+README.md | ^D:\\+(leidian\\+LDPlayer9|MuMu)$ | 教用户填安装目录的示例，不是某台机器的实际配置
+docs/paths.example.json | ^D:\\+(leidian\\+LDPlayer9|MuMu)$ | 示例配置文件
+src/AppPaths.cs | ^D:\\+(leidian\\+LDPlayer9|MuMu)$ | 找不到模拟器时提示里的填写示例
+src/Targets.cs | ^192\.168\.1\.5$ | 注释里说明显示名的示例地址
+tests/Program.cs | ^192\.168\.1\.2$ | 测局域网真机旁路的假地址
+tests/Program.cs | ^D:\\+x\\+emu\.lock$ | 测手写路径保留的假路径
+tests/ConsolePluginChecks.cs | ^Z:\\+ | 故意指向不存在的程序
+tests/HostedShellChecks.cs | ^D:\\+临时$ | 假进程的工作目录，只是占位
+tests/test_operator_trace.py | ^R:/home | 假账号目录
+scripts/scan-allow.txt | ^[DRZ]:[\\/] | 本文件里的正则写法本身

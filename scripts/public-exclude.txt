@@ -1,0 +1,9 @@
+# 仓库根目录相对路径，目录以 / 结尾
+AGENTS.md
+CLAUDE.md
+.claude/
+.agents/
+.codex/
+.worktreeinclude
+scripts/scan-words.txt
+scan-words.txt

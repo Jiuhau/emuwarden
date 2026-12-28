@@ -1,0 +1,30 @@
+{
+  "id": "emulators",
+  "name": "EmuWarden",
+  "version": "0.0.0",
+  "apiVersion": 1,
+  "description": "EmuWarden 显示模拟器占用状态、暂停提示和拦截记录。",
+  "static": "ui",
+  "pages": [
+    {
+      "id": "emulators",
+      "title": "EmuWarden",
+      "icon": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><line x1=\"10\" y1=\"18\" x2=\"14\" y2=\"18\"/></svg>",
+      "order": 40,
+      "alert": "EmuWarden 提醒：模拟器有暂停、失联或服务未连接"
+    }
+  ],
+  "scripts": ["emulators.js"],
+  "styles": ["emulators.css"],
+  "api": {
+    "url": "http://127.0.0.1:6820",
+    "tokenFile": "web-api-token"
+  },
+  "manage": {
+    "install": { "command": ["app/python-env/Scripts/python.exe", "-I", "-B", "app/setup/main.py", "install"] },
+    "uninstall": { "command": ["app/python-env/Scripts/python.exe", "-I", "-B", "app/setup/main.py", "uninstall", "--yes"] },
+    "start": { "command": ["app/python-env/Scripts/python.exe", "-I", "-B", "app/setup/main.py", "start"] },
+    "stop": { "command": ["app/python-env/Scripts/python.exe", "-I", "-B", "app/setup/main.py", "stop"] },
+    "health": { "path": "/health" }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "LdPlayerDir": "D:\\leidian\\LDPlayer9",
+  "MuMuDir": "D:\\MuMu",
+  "DataDir": "%LOCALAPPDATA%\\EmuWarden",
+  "CacheDir": "%LOCALAPPDATA%\\EmuWarden\\cache",
+  "ClientProcessNames": {
+    "claude": ["my-claude-launcher.exe"]
+  },
+  "RemoteProcessNames": ["my-remote-helper.exe"],
+  "AppNames": {
+    "com.example.game": "示例游戏"
+  }
+}
