@@ -60,6 +60,14 @@ class PathResolution(unittest.TestCase):
         self.assertEqual((found.instance, found.gateway_port), ("smoke-1", 25037))
         self.assertEqual(found.agent_registry_dir, self.root / "reg")
 
+    def test_auto_reverse_ports(self):
+        self.write("app/paths.json", {"AutoReversePorts": [1, 65535]})
+        self.paths()
+        for bad in (None, 1, [True], [0], [65536], [1.5], ["8080"]):
+            self.write("app/paths.json", {"AutoReversePorts": bad})
+            with self.assertRaisesRegex(ValueError, "AutoReversePorts"):
+                self.paths()
+
     def test_broken_paths_file_is_an_error(self):
         self.write("app/paths.json", "{bad")
         with self.assertRaises(ValueError):

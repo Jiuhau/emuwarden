@@ -7,6 +7,7 @@ namespace EmuWarden;
 sealed class EmuConfig
 {
     public int GatewayPort { get; set; } = 5037;
+    public int[] AutoReversePorts { get; set; } = [];
     public int UpstreamPort { get; set; } = 15037;
     public bool EnableGateway { get; set; } = true;
     /// <summary>给中控台插件页的本机数据接口（只听 127.0.0.1）。端口被占时换一个，已登记页面的说明跟着改。</summary>
@@ -70,6 +71,22 @@ sealed class EmuConfig
 
     public static string ConfigPath => Path.Combine(Log.DataDir, "config.json");
 
+    internal static int[] ReadPorts(JsonElement value, string file)
+    {
+        if (value.ValueKind != JsonValueKind.Array) throw BadPorts(file);
+        var ports = new HashSet<int>();
+        foreach (var item in value.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Number || !item.TryGetInt32(out int port) || port is < 1 or > 65535)
+                throw BadPorts(file);
+            ports.Add(port);
+        }
+        return ports.ToArray();
+    }
+
+    static InvalidDataException BadPorts(string file) =>
+        new($"{file} 的 AutoReversePorts 必须是 1 到 65535 的整数端口数组，例如 [8080]，关闭用 []");
+
     public static EmuConfig Load(string[] args = null)
     {
         var cfg = new EmuConfig();
@@ -77,8 +94,13 @@ sealed class EmuConfig
         {
             if (File.Exists(ConfigPath))
             {
-                var loaded = JsonSerializer.Deserialize<EmuConfig>(File.ReadAllText(ConfigPath));
-                if (loaded != null) cfg = loaded;
+                using var doc = JsonDocument.Parse(File.ReadAllText(ConfigPath));
+                var root = doc.RootElement;
+                int[] ports = [];
+                if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(nameof(AutoReversePorts), out var value))
+                    ports = ReadPorts(value, ConfigPath);
+                cfg = JsonSerializer.Deserialize<EmuConfig>(root) ?? cfg;
+                cfg.AutoReversePorts = ports;
             }
             else
             {
@@ -94,6 +116,7 @@ sealed class EmuConfig
                 }
             }
         }
+        catch (InvalidDataException) { throw; }
         catch (Exception ex)
         {
             Log.Error("读取 config.json 失败，使用默认配置", ex);
@@ -111,6 +134,10 @@ sealed class EmuConfig
                 else if (args[i] == "--extra-proc" && i + 1 < args.Length) TargetResolver.ExtraWindowProcs.Add(args[i + 1]);
             }
         }
+        if (cfg.EnableGateway && (cfg.UpstreamPort == cfg.GatewayPort || cfg.UpstreamPort == 5037))
+            throw new InvalidDataException("UpstreamPort 必须和 GatewayPort、5037 分开，避免管家连回自己的网关");
+        cfg._pathPorts = AppPaths.Current.AutoReversePorts;
+        cfg.AutoReversePorts = cfg._pathPorts ?? cfg.AutoReversePorts;
         if (!Isolation.TestHost) Isolation.RequirePorts(AppPaths.Current, cfg);
         cfg._saved = cfg.Settings();
         return cfg;
@@ -118,6 +145,7 @@ sealed class EmuConfig
 
     /// <summary>载入或上次保存时各设置项的值，保存时据此认出程序改过哪几项。</summary>
     Dictionary<string, object> _saved;
+    int[] _pathPorts;
 
     Dictionary<string, object> Settings() =>
         typeof(EmuConfig).GetProperties().Where(p => p.CanWrite).ToDictionary(p => p.Name, p => p.GetValue(this));
@@ -145,7 +173,13 @@ sealed class EmuConfig
                         root[name] = JsonSerializer.SerializeToNode(value, JsonOpts);
                 json = root.ToJsonString(JsonOpts);
             }
-            else json = JsonSerializer.Serialize(this, JsonOpts);
+            else
+            {
+                var root = JsonSerializer.SerializeToNode(this, JsonOpts).AsObject();
+                // paths.json 的机器配置不能因为点了托盘开关就变成 config.json 的默认值。
+                if (_pathPorts != null) root.Remove(nameof(AutoReversePorts));
+                json = root.ToJsonString(JsonOpts);
+            }
 
             tmp = ConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var file = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write))

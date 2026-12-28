@@ -3,6 +3,7 @@ namespace EmuWarden;
 /// <summary>开着的模拟器有没有被管家以外的谁开了、关了，或自己崩溃。只看只记，不拦。</summary>
 sealed class PowerWatch(DeviceTable table, EventBook book)
 {
+    internal volatile UpstreamReconnect Reconnect;
     Dictionary<string, TargetResolver.EmuWindow> _seen;   // 上一轮巡检看到在运行的设备，null = 还没有基线
     readonly Dictionary<string, int> _missing = new();
     public readonly Dictionary<string, DateTime> OwnStarts = new(), OwnStops = new();   // 管家自己发起、等着巡检认领
@@ -56,6 +57,7 @@ sealed class PowerWatch(DeviceTable table, EventBook book)
             _missing.Remove(key);
             _seen.Remove(key);
             _exits.Remove(key, out var watch);
+            Reconnect?.Cancel(key);
             if (!Claim(OwnStops, key)) RecordExternalPowerLocked(key, "stop", now, watch?.ExitCode);
             watch?.Dispose();
         }
@@ -64,6 +66,7 @@ sealed class PowerWatch(DeviceTable table, EventBook book)
     /// <param name="exitCode">原来那个主进程的退出码，问不出为空。</param>
     void RecordExternalPowerLocked(string key, string action, DateTime now, uint? exitCode = null)
     {
+        if (action is "start" or "restart") Reconnect?.Trigger(key);
         bool maintenance = table.MaintenanceHeldLocked(key);
         string who = TakeVendorPowerLocked(key, now);
         bool crashed = ExitWatch.IsCrash(exitCode);

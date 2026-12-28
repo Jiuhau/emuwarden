@@ -48,6 +48,12 @@ static class Program
         EmuConfig cfg;
         try { cfg = EmuConfig.Load(args); }
         catch (IsolationException e) { Refuse(e); return; }
+        catch (InvalidDataException e)
+        {
+            if (AppPaths.Current.Isolated) Refuse(e);
+            else MessageBox.Show(e.Message, "模拟器管家（EmuWarden）");
+            return;
+        }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -58,7 +64,7 @@ static class Program
     }
 
     /// <summary>没有人看着的测试里不能弹窗等人点。</summary>
-    static void Refuse(IsolationException e)
+    static void Refuse(Exception e)
     {
         Cli.Attach();
         Console.Error.WriteLine(e.Message);

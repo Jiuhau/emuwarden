@@ -65,8 +65,8 @@ static class EmulatorCommands
         string adb = cfg.PreferredAdbExe;
         if (string.IsNullOrEmpty(adb)) return new("找不到可用的 adb.exe");
 
-        // 明着指到网关端口（也就顺带去掉端口环境变量），免得变量指到别处时一直等不到就绪
-        string via = cfg.EnableGateway ? $"-P {cfg.GatewayPort} " : "";
+        // 管家自己的就绪探测直连上游，避免经过门禁和活动计时。
+        string via = cfg.EnableGateway ? $"-P {cfg.UpstreamPort} " : "";
 
         bool BootCompleted(string serial)
         {

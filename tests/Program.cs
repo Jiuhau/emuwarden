@@ -114,6 +114,9 @@ NetworkStream OpenSync(TcpClient client, int gwPort)
 }
 
 RunTest("分设备锁与计划任务的全局维护锁互斥", DeviceRangeLockChecks.Run);
+RunTest("重连 adb：手动开机、重启与管家开机就绪", UpstreamReconnectChecks.PowerEvents);
+RunTest("重连 adb：转发查表、重试和保留临时目标", UpstreamReconnectChecks.PreserveMappings);
+RunTest("重连 adb：取消与沙盒隔离", UpstreamReconnectChecks.CancelAndIsolate);
 RunTest("重连 adb：只连开着的雷电和 MuMu，端口按现有算法和 mumu-cli", UpstreamReconnectChecks.OnlyRunning);
 RunTest("重连 adb：第一次连不上，隔一会儿连上即停", UpstreamReconnectChecks.RetryThenConnect);
 RunTest("重连 adb：一直连不上，试满次数停下", UpstreamReconnectChecks.GiveUp);
@@ -1210,6 +1213,39 @@ RunTest("配置缺失：用不含个人路径的默认值，没装的东西按�
     Assert(p.HerdrExe == herdr, "应找到旁边的 herdr");
     string ld = Path.GetDirectoryName(Touch(root, "ld", "ldconsole.exe"))!;
     Assert(PathsIn(root, new(), Path.Combine(root, "nowhere"), ld).LdPlayerDir == ld, "雷电自动发现");
+});
+
+RunTest("配置：自动反向转发默认关闭，端口数组校验与路径优先级", () =>
+{
+    var path = EmuConfig.ConfigPath;
+    Directory.CreateDirectory(Log.DataDir);
+    string root = Temp("reverse");
+    var pathsFile = Path.Combine(root, "paths.json");
+    try
+    {
+        Assert(EmuConfig.Load().AutoReversePorts.Length == 0, "默认关闭");
+        File.WriteAllText(path, """{"AutoReversePorts":[1,65535,1]}""");
+        Assert(EmuConfig.Load().AutoReversePorts.SequenceEqual(new[] { 1, 65535 }), "端口去重");
+        File.WriteAllText(pathsFile, """{"AutoReversePorts":[]}""");
+        Assert(PathsIn(root, new()).AutoReversePorts.Length == 0, "显式空数组");
+        File.WriteAllText(pathsFile, """{"autoreverseports":[9090]}""");
+        Assert(PathsIn(root, new()).AutoReversePorts.Single() == 9090, "路径配置大小写");
+        File.WriteAllText(pathsFile, """{"AutoReversePorts":[0]}""");
+        try { _ = PathsIn(root, new() { ["EMUWARDEN_SANDBOX"] = root }); throw new Exception("隔离实例误收坏端口"); }
+        catch (IsolationException e) { Assert(e.Message.Contains("AutoReversePorts"), e.Message); }
+        foreach (string bad in new[] { "null", "false", "1", "[0]", "[-1]", "[65536]", "[1.5]", "[true]", "[\"1\"]" })
+        {
+            string json = "{\"AutoReversePorts\":" + bad + "}";
+            File.WriteAllText(path, json);
+            File.WriteAllText(pathsFile, json);
+            foreach (Action read in new Action[] { () => EmuConfig.Load(), () => PathsIn(root, new()) })
+            {
+                try { read(); throw new Exception("误收 " + bad); }
+                catch (InvalidDataException e) { Assert(e.Message.Contains("AutoReversePorts"), e.Message); }
+            }
+        }
+    }
+    finally { File.Delete(path); }
 });
 
 RunTest("配置自定义：paths.json 优先于 config.json 和自动发现；写坏直接报错", () =>

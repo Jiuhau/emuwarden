@@ -857,6 +857,7 @@ sealed class AdbGateway : IDisposable
         }
         if (!_reconnectPending || _disposed) return;
         _reconnectPending = false;
+        _mgr.Reconnect = Reconnect;
         Reconnect.Trigger();
     }
 
