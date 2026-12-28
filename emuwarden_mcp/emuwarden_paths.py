@@ -128,7 +128,7 @@ def _read(file):
 
 # paths.json 能写的键，同 AppPaths.Keys。InstallRoot 是以前的安装脚本写的，现在不用
 KEYS = ("DataDir", "LockFile", "CacheDir", "LdPlayerDir", "MuMuDir", "HerdrBin", "SchedulerDatabase", "SchedulerPort", "AgentRegistryDir",
-        "ClientProcessNames", "ClaudeSessionDirs", "RemoteProcessNames", "AppNames", "InstallRoot")
+        "ClientProcessNames", "ClaudeSessionDirs", "RemoteProcessNames", "AppNames", "AutoReversePorts", "InstallRoot")
 ISOLATION_KEYS = ("Instance", "Sandbox", "TestEmulatorProcess")
 
 
@@ -152,6 +152,9 @@ def read_paths(file, isolated=False):
             raise bad(f"里 {key} 写了两遍")
         if key in ISOLATION_KEYS and not (isinstance(value, str) and value.strip()):
             raise bad(f"里的 {key} 是空的，写上或整行删掉")
+        if key == "AutoReversePorts" and not (isinstance(value, list) and
+                all(type(port) is int and 1 <= port <= 65535 for port in value)):
+            raise bad("的 AutoReversePorts 必须是 1 到 65535 的整数端口数组")
         known[key] = value
     return known
 

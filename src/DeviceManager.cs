@@ -95,6 +95,7 @@ sealed class DeviceManager
     internal string SerialOf(string deviceKey) => _catalog.SerialOf(deviceKey, null, latest: false);
     /// <summary>这台的一次截图是从厂商接口拿的，不是设备上的 screencap。只用来给读屏标明来源。</summary>
     internal void NoteVendorFrame(string deviceKey) => _table.NoteVendorFrame(deviceKey);
+    internal UpstreamReconnect Reconnect { set => _watch.Reconnect = value; }
     internal List<string> RunningDeviceKeys() => _catalog.RunningKeys();
 
     /// <summary>网关启动时定下：额外监听的 adb 端口，和没经过管家的提示。只在状态里展示。</summary>

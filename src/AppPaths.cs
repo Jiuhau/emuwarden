@@ -30,6 +30,7 @@ sealed class AppPaths
 
     public string InstallRoot { get; }
     public string PathsFile { get; }
+    internal int[] AutoReversePorts { get; }
     public string DataDir { get; }
 
     /// <param name="installRoot">EmuWarden.exe 所在目录</param>
@@ -46,6 +47,11 @@ sealed class AppPaths
         PathsFile = NonEmpty(_env("EMUWARDEN_PATHS_FILE")) ?? Path.Combine(InstallRoot, "paths.json");
         // paths.json 写坏了必须直接报错：悄悄退回默认值会换掉更新锁和日志位置
         _paths = File.Exists(PathsFile) ? CheckKeys(ReadObject(PathsFile)) : new();
+        if (_paths.TryGetValue("AutoReversePorts", out var ports))
+        {
+            try { AutoReversePorts = EmuConfig.ReadPorts(ports, PathsFile); }
+            catch (InvalidDataException e) when (Isolated) { throw new IsolationException(e.Message); }
+        }
         DataDir = NonEmpty(_env("EMUWARDEN_DATA_DIR")) ?? Configured(_paths, "DataDir") ??
                   Path.Combine(Folder(Environment.SpecialFolder.LocalApplicationData), "EmuWarden");
         string config = Path.Combine(DataDir, "config.json");
@@ -206,7 +212,7 @@ sealed class AppPaths
     static readonly string[] Keys =
     {
         "DataDir", "LockFile", "CacheDir", "LdPlayerDir", "MuMuDir", "HerdrBin", "SchedulerDatabase", "SchedulerPort", "AgentRegistryDir",
-        "ClientProcessNames", "ClaudeSessionDirs", "RemoteProcessNames", "AppNames", "InstallRoot",
+        "ClientProcessNames", "ClaudeSessionDirs", "RemoteProcessNames", "AppNames", "AutoReversePorts", "InstallRoot",
     }, IsolationKeys = { "Instance", "Sandbox", "TestEmulatorProcess" };
 
     /// <summary>

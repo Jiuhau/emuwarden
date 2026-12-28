@@ -166,6 +166,7 @@ sealed class PowerControl(DeviceTable table, EmuConfig cfg, DeviceCatalog catalo
                 if (table.Devices.TryGetValue(key, out var d) && d.Foreground != null) d.Foreground.LastContactAt = table.Now();
             }
         }
+        if (err == null && cfg.AutoReversePorts.Length > 0) watch.Reconnect?.Trigger(key);
         // 进程起来了只是没就绪时保留认领；压根没起来就撤掉，免得随后的直开被算成自己的
         if (err != null && catalog.Find(key) == null)
             lock (table.Gate) watch.OwnStarts.Remove(key);
@@ -196,8 +197,8 @@ sealed class PowerControl(DeviceTable table, EmuConfig cfg, DeviceCatalog catalo
                 : EmulatorCommands.Close(cfg, key, w, force, ld: Ld, who: who);
         }
         catch { lock (table.Gate) watch.OwnStops.Remove(key); throw; }
-        if (err != null)
-            lock (table.Gate) watch.OwnStops.Remove(key);
+        if (err == null) watch.Reconnect?.Cancel(key);
+        else lock (table.Gate) watch.OwnStops.Remove(key);
         return err;
     }
 }
