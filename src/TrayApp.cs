@@ -256,10 +256,77 @@ sealed class TrayApp : ApplicationContext
                 : "空闲";
             var sub = new ToolStripMenuItem($"{d.DisplayName} ({d.DeviceKey}) — {who}");
             sub.DropDownItems.Add(new ToolStripMenuItem(d.HumanHold ? "还给 AI" : "持续接管", null, (_, _) => _mgr.ToggleHumanHold(d.DeviceKey)));
-            sub.DropDownItems.Add(new ToolStripMenuItem("强制释放当前占用", null, (_, _) => _mgr.ForceRelease(d.DeviceKey)));
-            sub.DropDownItems.Add(new ToolStripMenuItem("安全关机", null, (_, _) => Task.Run(() => _mgr.Power(d.DeviceKey, "stop", null, false))));
+            sub.DropDownItems.Add(new ToolStripMenuItem("强制释放当前占用", null, (_, _) => ConfirmDeviceAction(d.DeviceKey, shutdown: false)));
+            sub.DropDownItems.Add(new ToolStripMenuItem("安全关机", null, (_, _) => ConfirmDeviceAction(d.DeviceKey, shutdown: true)));
             menu.DropDownItems.Add(sub);
         }
+    }
+
+    readonly HashSet<string> _confirming = new();
+
+    void ConfirmDeviceAction(string key, bool shutdown)
+    {
+        lock (_confirming)
+            if (!_confirming.Add(key)) return;
+        var stop = _stop.Token;
+        // 独立消息循环，托盘和气泡仍可操作。同一台共用一个确认名额。
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                ConfirmAndRun(_mgr, key, shutdown, page =>
+                    TaskDialog.ShowDialog(page) == page.Buttons[0], stop);
+            }
+            catch (Exception ex)
+            {
+                Log.Line($"托盘操作 {key} 失败：{ex.Message}");
+            }
+            finally
+            {
+                lock (_confirming) _confirming.Remove(key);
+            }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+    }
+
+    internal static void ConfirmAndRun(DeviceManager manager, string key, bool shutdown,
+        Func<TaskDialogPage, bool> confirm, CancellationToken stop = default)
+    {
+        var snapshot = manager.SnapshotForUi().FirstOrDefault(s => s.State.DeviceKey == key);
+        if (snapshot == null || !confirm(Confirmation(snapshot, shutdown))) return;
+        if (stop.IsCancellationRequested || !manager.IsRunning(key)) return;
+
+        if (shutdown) manager.Power(key, "stop", null, false);
+        else manager.ForceRelease(key);
+    }
+
+    internal static TaskDialogPage Confirmation(DeviceSnapshot snapshot, bool shutdown)
+    {
+        var state = snapshot.State;
+        var users = new List<string>();
+        if (state.HumanHold || snapshot.HumanPauseSeconds > 0) users.Add("你");
+        if (state.Foreground is { } holder)
+            users.Add(holder.Identity?.FormatWho() ?? holder.Label ?? "前台任务");
+        users.AddRange(snapshot.LiveReaders.Select(r => r.Identity?.FormatWho() ?? "只读任务"));
+
+        string action = shutdown ? "关机" : "强制释放";
+        string text = $"{state.DisplayName} ({state.DeviceKey})";
+        if (users.Count > 0) text += $"\n正在使用：{string.Join("、", users.Distinct())}";
+        text += shutdown ? "\n将关闭这台模拟器。" : "\n将中断正在使用这台模拟器的任务。";
+        if (shutdown && users.Count > 0) text += "正在使用的任务将中断。";
+        if (!shutdown && state.HumanHold) text += "将同时解除持续接管。";
+
+        var cancel = new TaskDialogButton("取消");
+        return new TaskDialogPage
+        {
+            Caption = "模拟器管家",
+            Heading = action,
+            Text = text,
+            Buttons = { new TaskDialogButton(action), cancel },
+            DefaultButton = cancel,
+            AllowCancel = true,
+        };
     }
 
     static bool AutoStart
