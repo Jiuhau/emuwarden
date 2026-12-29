@@ -174,7 +174,7 @@ static class ConsolePlugin
         string action = args.Length > 1 ? args[1] : null, dir = null;
         if (action == "install")
         {
-            output.WriteLine("请在中控台插件页选择「从文件安装」，并选择模拟器管家安装包。");
+            output.WriteLine("在中控台「插件管理」页点击「从文件安装」，选择模拟器管家安装包。");
             return 2;
         }
         bool bad = action is not ("remove" or "link");
