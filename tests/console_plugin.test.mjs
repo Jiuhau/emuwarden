@@ -147,7 +147,7 @@ test('页面文字：全局暂停，占着和没记录的设备都写出来', as
     assert.deepEqual(got.pills, ['已开机', '全部暂停']);
     assert.deepEqual(got.rows, rows);
     assert.deepEqual(got.notes, ['暂停： 已暂停全部模拟器操作']);
-    assert.match(got.page, /已暂停全部模拟器操作，AI 无法操作。/);
+    assert.match(got.page, /已暂停全部模拟器操作。/);
   }
 });
 
