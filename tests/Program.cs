@@ -125,14 +125,21 @@ RunTest("托盘确认：文案与默认取消", () =>
         Assert(page.AllowCancel && page.DefaultButton == page.Buttons[1] && page.DefaultButton.Text == "取消", "取消");
         Assert(page.Text == "雷电 (ld:0)\n" + expected, page.Text);
     }
-    Check(false, "将中断正在使用这台模拟器的任务。");
+    Check(false, "当前无人使用。");
+    state.HumanHold = true;
+    Check(false, "正在使用：你\n将解除持续接管。");
+    state.HumanHold = false;
+    snapshot = new DeviceSnapshot { State = state, HumanPauseSeconds = 30 };
+    Check(false, "正在使用：你\n将解除人工暂停。");
+    snapshot = new DeviceSnapshot { State = state };
     Check(true, "将关闭这台模拟器。");
     state.Foreground = new ForegroundHolder { Label = "更新" };
+    Check(false, "正在使用：更新\n将中断正在使用这台模拟器的任务。");
     snapshot.LiveReaders.Add(new ReaderActivity { Identity = MakeId(ActorKind.Script, "a", null, 1, "读屏") });
     Check(false, "正在使用：更新、读屏\n将中断正在使用这台模拟器的任务。");
     Check(true, "正在使用：更新、读屏\n将关闭这台模拟器。正在使用的任务将中断。");
     state.HumanHold = true;
-    Check(false, "正在使用：你、更新、读屏\n将中断正在使用这台模拟器的任务。将同时解除持续接管。");
+    Check(false, "正在使用：你、更新、读屏\n将中断正在使用这台模拟器的任务。将解除持续接管。");
     Check(true, "正在使用：你、更新、读屏\n将关闭这台模拟器。正在使用的任务将中断。");
 });
 
@@ -144,6 +151,12 @@ RunTest("托盘确认：取消、确认、状态变化与设备消失", () =>
         var mgr = MakeMgr(wins, () => DateTime.Now, out var closed, out _);
         const string key = "ld:0";
         var state = mgr.SnapshotForUi().Single().State;
+        if (!shutdown)
+        {
+            state.HumanLastInputAt = DateTime.Now;
+            TrayApp.ConfirmAndRun(mgr, key, shutdown, _ => true);
+            Assert(state.HumanLastInputAt == null, "解除人工暂停");
+        }
         state.HumanHold = true;
         TrayApp.ConfirmAndRun(mgr, key, shutdown, _ => false);
         Assert(state.HumanHold && closed.Count == 0, "取消");

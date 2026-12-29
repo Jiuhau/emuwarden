@@ -313,9 +313,20 @@ sealed class TrayApp : ApplicationContext
         string action = shutdown ? "关机" : "强制释放";
         string text = $"{state.DisplayName} ({state.DeviceKey})";
         if (users.Count > 0) text += $"\n正在使用：{string.Join("、", users.Distinct())}";
-        text += shutdown ? "\n将关闭这台模拟器。" : "\n将中断正在使用这台模拟器的任务。";
-        if (shutdown && users.Count > 0) text += "正在使用的任务将中断。";
-        if (!shutdown && state.HumanHold) text += "将同时解除持续接管。";
+        if (shutdown)
+        {
+            text += "\n将关闭这台模拟器。";
+            if (users.Count > 0) text += "正在使用的任务将中断。";
+        }
+        else
+        {
+            text += "\n";
+            if (state.Foreground != null || snapshot.LiveReaders.Count > 0)
+                text += "将中断正在使用这台模拟器的任务。";
+            if (state.HumanHold) text += "将解除持续接管。";
+            else if (snapshot.HumanPauseSeconds > 0) text += "将解除人工暂停。";
+            if (users.Count == 0) text += "当前无人使用。";
+        }
 
         var cancel = new TaskDialogButton("取消");
         return new TaskDialogPage
