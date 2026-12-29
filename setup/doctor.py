@@ -45,10 +45,10 @@ def answers_mcp(root, seconds=30):
 
 def check_files(root, record):
     if not record.get("files"):
-        return BAD, "缺少安装记录，无法识别版本（2.0 及更早版本未记录）", "请使用新版安装包重新安装"
+        return BAD, "缺少安装记录，无法识别版本（2.0 及更早版本未保存安装记录）", "请使用新版安装包重新安装"
     bad, extra = differences(root, record["files"])
     if bad:
-        return BAD, f"{len(bad)} 个文件缺失或被修改：{'、'.join(bad[:3])}", "用同版本安装包重新安装，仅修复异常文件"
+        return BAD, f"{len(bad)} 个文件缺失或被修改：{'、'.join(bad[:3])}", "用同版本安装包重新安装，修复异常文件"
     if extra:
         return NOTE, f"文件校验通过，另有 {len(extra)} 个文件：{'、'.join(extra[:3])}", ""
     return GOOD, f"版本 {record['version']}（提交 {record.get('commit', '')[:7] or '未知'}），{len(record['files'])} 个文件校验通过", ""
@@ -141,7 +141,7 @@ def check_autostart(root):
         return NOTE, "未开启开机自启", "在托盘右键菜单勾选「开机自动启动」"
     if same_path(exe, root / EXE):
         return GOOD, "开机自启指向当前安装", ""
-    return BAD, f"开机自启指向其他位置：{exe}", "启动当前版本，在托盘菜单勾选「开机自动启动」"
+    return BAD, f"开机自启指向其他位置：{exe}", "启动此目录中的管家，在托盘菜单勾选「开机自动启动」"
 
 
 def examine(root):
