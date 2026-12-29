@@ -287,6 +287,32 @@ RunTest("高优游戏更新：同窗手动触发平滑接管（根治自让行�
     finally { HerdrNames.Override = null; }
 });
 
+RunTest("App 工具：实际 shell v2 命令在他人占用和人工接管时只允许读取", () =>
+{
+    var mgr = MakeMgr(new() { MakeWin("ld", 0, "雷电 0", 41001) }, () => DateTime.Now, out _, out _);
+    var owner = MakeId(ActorKind.Claude, "owner", "w1:p1", 1001);
+    var other = MakeId(ActorKind.Codex, "other", "w1:p2", 1002);
+    Assert(mgr.AuthorizeAdb(owner, "ld:0", AccessClass.ForegroundWrite, "操作屏幕").Allowed, "未占位");
+    foreach (var actor in new[] { other, owner })
+    {
+        if (actor == owner) Assert(mgr.ToggleHumanHold("ld:0"), "接管失败");
+        foreach (var (cmd, allowed) in new (string, bool)[] {
+            ("pm list packages -3", true), ("dumpsys activity activities", true), ("cmd clipboard get", true),
+            ("uiautomator dump /data/local/tmp/a.xml >/dev/null 2>&1; cat /data/local/tmp/a.xml; rm -f /data/local/tmp/a.xml", true),
+            ("cmd clipboard set 'hello'", false), ("pm clear com.app", false), ("pm uninstall com.app", false),
+            ("pm install -r -S 100 -", false), ("am force-stop com.app", false),
+            ("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.app", false)
+        })
+        {
+            var service = "shell,v2,raw:" + cmd;
+            var (access, label) = AdbProtocol.Classify(service);
+            var auth = mgr.AuthorizeAdb(actor, "ld:0", access, label, service);
+            Assert(auth.Allowed == allowed && (allowed || !string.IsNullOrEmpty(auth.RejectReason)), cmd);
+            if (allowed) mgr.EndAdbCall("ld:0", access, auth.LeaseToken, label);
+        }
+    }
+});
+
 RunTest("人工判定：仅画面内点击暂停 30 秒，挪窗口不算；持续接管锁定直至还给 AI", () =>
 {
     var now = new DateTime(2026, 12, 18, 13, 20, 0);

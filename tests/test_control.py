@@ -1,4 +1,4 @@
-"""Offline contract checks for EmuWarden v2 5-tool MCP control layer."""
+"""Offline contract checks for EmuWarden v2 6-tool MCP control layer."""
 import asyncio
 from pathlib import Path
 import sys
@@ -151,18 +151,32 @@ class ControlV2Test(unittest.TestCase):
         self.assertTrue(Control(flaky, self.backend).read("ld:1")["ok"])
         self.assertEqual(ends, ["rtok1", "rtok1"])
 
-    def test_native_sdk_exposes_5_v2_tools(self):
+    def test_native_sdk_exposes_6_v2_tools(self):
+        import json
+        import shutil
+        import tempfile
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
 
-        async def handshake():
-            params = StdioServerParameters(command=sys.executable, args=[str(SOURCES / "server.py")])
+        async def handshake(box):
+            source = shutil.copytree(SOURCES, box / "app/mcp")
+            (box / "app/paths.json").write_text(json.dumps({
+                "Instance": "sdk-" + box.name, "TestEmulatorProcess": "FakeAndroid",
+                "Sandbox": str(box), "DataDir": str(box / "data")}))
+            (box / "data").mkdir()
+            (box / "data/config.json").write_text(json.dumps({
+                "GatewayPort": 23001, "UpstreamPort": 23002, "WebPort": 23003}))
+            params = StdioServerParameters(command=sys.executable, args=["-B", str(source / "server.py")],
+                                           env={"EMUWARDEN_SANDBOX": str(box)})
             async with stdio_client(params) as (rx, tx), ClientSession(rx, tx) as session:
                 await session.initialize()
                 return await session.list_tools()
 
-        tools = asyncio.run(handshake())
-        self.assertEqual({t.name for t in tools.tools}, {"status", "power", "acquire", "release", "read"})
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = {t.name: t.inputSchema for t in asyncio.run(handshake(Path(tmp))).tools}
+        self.assertEqual(set(tools), {"status", "power", "acquire", "release", "read", "app"})
+        self.assertIn("ui_tree", tools["read"]["properties"]["mode"]["enum"])
+        self.assertEqual(len(tools["app"]["properties"]["action"]["enum"]), 9)
 
 
 if __name__ == "__main__":

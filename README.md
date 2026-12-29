@@ -1,12 +1,18 @@
 # EmuWarden
 
-EmuWarden 是 Windows 托盘程序，协调用户与多个 AI 代理对 Android 模拟器的访问。
+在 Windows 上多开雷电或 MuMu，EmuWarden 让多个 AI 并行读屏、按实例独占 ADB 写入，你一接手就让路，还能空闲自动关机、提醒雷电内存超限，并通过 MCP 用低 Token 的 UI 树或 OCR 读屏。
 
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue)
 [![GitHub Release](https://img.shields.io/github/v/release/Jiuhau/emuwarden)](https://github.com/Jiuhau/emuwarden/releases/latest)
 
 **简体中文** | [English](README.en.md) | [日本語](README.ja.md)
+
+**PowerShell 一行安装** · 信任仓库脚本后运行。默认装最新版，指定版本在行末加 `-Version <发布标签>`。缺少同版 `.zip.sha256` 或校验不符即停止。安装会中断现有 ADB 会话。
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/Jiuhau/emuwarden/main/scripts/bootstrap.ps1)))
+```
 
 ![可选配套工具 Agent Console 的 EmuWarden 页面，展示模拟器占用状态和拦截记录（演示数据）。](docs/images/console-page.png)
 
@@ -18,9 +24,14 @@ EmuWarden 是 Windows 托盘程序，协调用户与多个 AI 代理对 Android 
 | --- | --- |
 | ADB 网关与读写锁 | 网关监听 `127.0.0.1:5037`，将请求转发至本机 ADB 服务（15037）。只读命令并行执行。写入按实例独占，冲突时返回持有者和空闲时长。未知命令按写入处理。多实例运行时，写入需指定 `adb -s <序列号>`。 |
 | 人工优先 | 在模拟器画面内操作时，AI 前台操作暂停 30 秒。可通过气泡或托盘持续接管或释放。暂停或接管期间，强制关机和重启请求也会被拒绝。 |
-| MCP 工具 | `status` 查询状态，`power` 管理电源，`acquire` 独占实例，`release` 释放占用，`read` 截屏、识别文字或等待指定文字出现。 |
+| MCP 工具 | `status` 查询状态，`power` 管理电源，`acquire` 独占实例，`release` 释放占用，`read` 截屏、识别文字或等待指定文字出现。 `app` 管理应用和剪贴板。 |
 | 空闲关机 | 默认连续空闲 5 分钟后关机，最后 60 秒可取消。读写操作、逆向工具活动、人工操作和远程会话均计为活动。持续接管期间暂停计时。 |
 | 内存告警 | 雷电虚拟机私有内存超过 6 GiB 时通知当前 AI 持有者，此后每增加 1 GiB 再提醒。阈值可配置，告警不触发重启。 |
+
+- `read(device="ld:0", mode="ui_tree", fallback="ocr")` — 按原屏坐标返回控件和点击中心，可按文字、描述、ID、类名或中心所在区域筛选。游戏没有原生控件时可回退 OCR。
+- `app(device="ld:0", action="foreground")` — 查询前台和第三方包，按包名启动、强停、清数据或卸载，按绝对路径安装 APK。剪贴板需系统支持 `cmd clipboard`。写入遵守独占锁和人工优先，清数据和卸载会丢数据。
+  - `foreground`, `list`, `clipboard_get`, `clipboard_set(text)`
+  - `launch(package)`, `force_stop(package)`, `clear(package)`, `uninstall(package)`, `install(apk)`
 
 ## 配套项目
 

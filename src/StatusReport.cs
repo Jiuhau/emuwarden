@@ -98,6 +98,7 @@ sealed class StatusReport(DeviceTable table, EmuConfig cfg, DeviceCatalog catalo
             setup_hint = AppPaths.Current.MissingEmulatorHint,
             gateway_port = cfg.EnableGateway ? cfg.GatewayPort : 0,
             upstream_port = cfg.EnableGateway ? cfg.UpstreamPort : 0,
+            gateway_pid = Environment.ProcessId,
             gateway_listening = GatewayState().Listening,
             gateway_error = GatewayState().Error,
             extra_gateway_ports = ExtraGatewayPorts,

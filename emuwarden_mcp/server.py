@@ -1,4 +1,4 @@
-"""EmuWarden v2 stdio MCP (5 core tools). Daily ADB commands go directly through the 5037 gateway."""
+"""EmuWarden v2 stdio MCP (6 core tools). Daily ADB commands go directly through the 5037 gateway."""
 import asyncio
 from base64 import b64decode
 import json
@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ImageContent, TextContent
 from pydantic import Field
 
+import app_tools
 import devices
 from control import Control, split_lease
 from emuwarden_paths import current as paths, require_isolated
@@ -18,7 +19,7 @@ mcp = FastMCP("emuwarden", log_level="WARNING", instructions=(
     "EmuWarden v2 托管本机 5037 ADB 网关与模拟器生命周期。"
     "日常点屏、推拉文件、读内存、装包、查日志直接用原生 adb（自动过网关：只读并行、写入空闲无感占位）。"
     "开关机/重启必须用 power；需要独占长任务或高优游戏更新插队用 acquire(priority='update')；用完调用 release；"
-    "要省 token 读屏/OCR/局部裁剪/等文字出现用 read。"
+    "应用管理与剪贴板用 app，低 token 控件树/OCR/截图用 read。"
 ))
 control = Control(call, devices)
 DeviceId = Annotated[str, Field(pattern=r"^(?:ld|mumu):(?:0|[1-9]\d{0,3})$")]
@@ -98,17 +99,33 @@ async def release(device: DeviceId | None = None, lease: Lease | None = None, cl
     return result
 
 
+@mcp.tool()
+async def app(
+    device: DeviceId,
+    action: Literal["foreground", "list", "launch", "force_stop", "clear", "install", "uninstall",
+                    "clipboard_get", "clipboard_set"],
+    package: Annotated[str, Field(max_length=255)] | None = None,
+    apk: str | None = None,
+    text: Annotated[str, Field(max_length=4096)] | None = None,
+) -> dict:
+    """查前台、列第三方包或管理应用。启动、强停、清数据和卸载用 package，安装用 apk 绝对路径。
+    剪贴板依赖系统 cmd clipboard，写入用 text。写操作受网关独占锁保护，清数据和卸载会丢数据。
+    """
+    return await asyncio.to_thread(app_tools.run, device, action, package, apk, text)
+
+
 @mcp.tool(structured_output=False)
 async def read(
     device: DeviceId,
-    mode: Literal["text", "image", "both"] = "text",
+    mode: Literal["text", "image", "both", "ui_tree"] = "text",
     filter: Annotated[str, Field(max_length=200)] | None = None,
     crop: list[int] | None = None,
     wait_for: Annotated[str, Field(max_length=200)] | None = None,
     timeout: Annotated[int, Field(ge=1, le=60)] = 10,
+    fallback: Literal["none", "ocr"] = "none",
 ):
-    """并行只读截屏/OCR（不占前台、不开机）。支持 mode='both' 图文同返、crop=[x,y,w,h] 原分辨率裁剪、wait_for 等文字出现。"""
-    row = await asyncio.to_thread(control.read, device, mode, filter, crop, wait_for, timeout)
+    """并行只读截屏/OCR（不占前台、不开机）。ui_tree 返回原屏坐标控件，filter 匹配文字、描述、ID 或类，crop 按中心筛选，fallback=ocr 失败时识字。支持 mode='both' 图文同返、crop=[x,y,w,h] 原分辨率裁剪、wait_for 等文字出现。"""
+    row = await asyncio.to_thread(control.read, device, mode, filter, crop, wait_for, timeout, fallback)
     image_data = row.get("result", {}).pop("image_base64", None)
     mime = row.get("result", {}).get("mime_type", "image/jpeg")
     content = [TextContent(type="text", text=json.dumps(row, ensure_ascii=False))]

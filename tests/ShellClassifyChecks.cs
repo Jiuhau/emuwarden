@@ -7,6 +7,10 @@ static class ShellClassifyChecks
     {
         // 审查发现 E1：常见的读命令，以前被判成写入
         ('R', """
+            cmd clipboard get
+            pm list packages -3
+            dumpsys activity activities
+            uiautomator dump /data/local/tmp/emuwarden-abc.xml >/dev/null 2>&1; cat /data/local/tmp/emuwarden-abc.xml; rm -f /data/local/tmp/emuwarden-abc.xml
             ps -A 2>&1
             ls /sdcard 2>&1 | head -5
             cat /proc/meminfo; getprop ro.serialno
@@ -38,6 +42,13 @@ static class ShellClassifyChecks
         // 只放过它自己那一个文件，别的删除照旧算写
         ('W', """
             rm -f /data/local/tmp/a.xml
+            cmd clipboard set 'a; b'
+            cmd clipboard get extra
+            cmd clipboard get; pm clear com.example
+            pm install -r -S 123 -
+            pm uninstall com.example
+            am force-stop com.example
+            am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.example
             rm -f /data/local/tmp/b.xml; uiautomator dump /data/local/tmp/a.xml
             rm -f /data/local/tmp/a.xml /data/local/tmp/b.xml; uiautomator dump /data/local/tmp/a.xml
             rm -f /data/local/tmp/a.xml /sdcard/b; uiautomator dump /data/local/tmp/a.xml
