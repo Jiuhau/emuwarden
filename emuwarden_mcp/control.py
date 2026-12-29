@@ -1,9 +1,10 @@
-"""EmuWarden v2 task-facing control API (5 core capabilities)."""
+"""EmuWarden v2 task-facing control API."""
 import re
 import time
 from uuid import uuid4
 
 from lease_pipe import PipeError
+import ui_tree
 
 
 _DEVICE = re.compile(r"(?:ld|mumu):(?:0|[1-9]\d{0,3})\Z")
@@ -123,11 +124,13 @@ class Control:
             timeout=65,
         )
 
-    def read(self, device, mode="text", filter=None, crop=None, wait_for=None, timeout=10):
+    def read(self, device, mode="text", filter=None, crop=None, wait_for=None, timeout=10, fallback="none"):
         if not _DEVICE.fullmatch(device or ""):
             raise ValueError("请指定合法设备编号")
-        if mode not in ("text", "image", "both"):
-            raise ValueError("mode 必须是 text、image 或 both")
+        if fallback not in ("none", "ocr") or (mode == "ui_tree" and wait_for):
+            raise ValueError("fallback 应为 none 或 ocr，ui_tree 不支持 wait_for")
+        if mode not in ("text", "image", "both", "ui_tree"):
+            raise ValueError("mode 必须是 text、image、both 或 ui_tree")
         if crop is not None:
             if not isinstance(crop, (list, tuple)) or len(crop) != 4 or any(type(v) is not int or v < 0 for v in crop):
                 raise ValueError("crop 必须是 4 个非负整数 [x, y, w, h]")
@@ -148,6 +151,16 @@ class Control:
         hint = {"memory_hint": receipt["memory_hint"]} if receipt.get("memory_hint") else {}
         reply = {}
         try:
+            if mode == "ui_tree":
+                try:
+                    result = ui_tree.snapshot(device, filter, crop, timeout)
+                except (ui_tree.Error, PipeError) as exc:
+                    if fallback != "ocr":
+                        raise
+                    hint["fallback_reason"] = str(exc)
+                    result = self.backend.read_screen(device, mode="text", filter=filter, crop=crop, ocr_only=True)
+                reply = {"ok": True, "state": "completed", "device": device, "result": result, **hint}
+                return reply
             if wait_for:
                 deadline = time.monotonic() + timeout
                 while True:
@@ -171,7 +184,7 @@ class Control:
             reply = {"ok": True, "state": "completed", "device": device, "result": result, **hint}
             return reply
         except Exception as exc:
-            reply = {"ok": False, "device": device, "state": getattr(exc, "code", "backend_error"), "reason": str(exc)}
+            reply = {"ok": False, "device": device, "state": getattr(exc, "code", "backend_error"), "reason": str(exc), **hint}
             return reply
         finally:
             for _ in range(2):  # 没送到的话这台会一直显示有人在读

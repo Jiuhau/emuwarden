@@ -62,7 +62,7 @@ async def main():
             return json.loads((await session.call_tool(name, arguments)).content[0].text)
 
         tools = {t.name for t in (await session.list_tools()).tools}
-        check("MCP 接上，五个工具齐全", tools == {"status", "power", "acquire", "release", "read"}, tools)
+        check("MCP 接上，六个工具齐全", tools == {"status", "power", "acquire", "release", "read", "app"}, tools)
         if ROLE == "a":
             seen = await tool("status")
             check("状态里只有假模拟器", [d["device"] for d in seen["devices"]] == [DEVICE], seen)

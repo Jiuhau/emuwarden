@@ -46,6 +46,9 @@ MUMU_LIST_SECONDS = 5  # 其中 MuMu 最多等多久，平时不到 1 秒
 def _run(args, timeout=15, binary=False, mutating=False):
     argv = [str(a) for a in args]
     env = {**os.environ, "ADB_MDNS": "0"}
+    if not paths().isolated and argv[0] == str(ADB):
+        env = {k: v for k, v in env.items() if k.upper() not in ("ADB_SERVER_SOCKET", "ANDROID_ADB_SERVER_ADDRESS")}
+        env["ANDROID_ADB_SERVER_PORT"] = str(paths().gateway_port)
     if paths().isolated:
         # 不写明端口的话 adb 会去连 5037，那是正式的管家；它自己起服务时也不许往上扫本机模拟器
         if argv[0] != OCR_SHELL:
@@ -566,7 +569,7 @@ def install(device, apk, target=None, authorize=None):
     }
 
 
-def read_screen(device, mode="text", filter=None, crop=None):
+def read_screen(device, mode="text", filter=None, crop=None, *, ocr_only=False):
     """Parallel screen read supporting text, image, both, and lossless local crop [x, y, w, h]."""
     row = _resolve(device)
     _assert_bound(row, None)
@@ -601,7 +604,7 @@ def read_screen(device, mode="text", filter=None, crop=None):
 
     if mode in ("text", "both"):
         items = []
-        if selected == "adb" and crop is None:
+        if selected == "adb" and crop is None and not ocr_only:
             items = _ui_items(row)
         if filter:
             items = [it for it in items if filter.casefold() in it[0].casefold()]

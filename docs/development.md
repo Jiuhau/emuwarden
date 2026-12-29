@@ -8,7 +8,7 @@
 
 要 git、[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)、[uv](https://docs.astral.sh/uv/)。
 
-- 出安装包：`uv run --no-project --python 3.13 python scripts/pack.py`，放在 `dist\`。先过公开扫描，再编译、装好自带的 Python、写清单。第一次要联网。版本号的前两段在 `VERSION` 里定，后两段按出包时间自动排。
+- 出安装包：`uv run --no-project --python 3.13 python scripts/pack.py`，放在 `dist\`。先过公开扫描，再编译、装好自带的 Python、写清单。第一次要联网。发布到 GitHub Releases 时将 ZIP 和同名的 `.zip.sha256` 一起上传，引导脚本会检查文件名和完整摘要。版本号的前两段在 `VERSION` 里定，后两段按出包时间自动排。
 - 装到本机：`powershell -ExecutionPolicy Bypass -File publish.ps1`。就是先出包、再用这个包装。`-InstallRoot <目录>`、`-PathsFile <文件>`、`-NoStart` 只装不启动，`-SkipLeaseCheck` 有人在用也替换（对方会短暂断流），`-AllowDirty` 带着没提交的改动出包。中控台里已经用包装过“EmuWarden”页、又没写这些参数的，交给中控台连页面一起换。
 - C#：`dotnet run --project tests/EmuWarden.Tests.csproj -c Release`
 - Python：在已装好依赖的环境运行 `python -m unittest discover -s tests`

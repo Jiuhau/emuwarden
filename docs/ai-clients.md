@@ -27,7 +27,7 @@ mcp-clients.cmd register claude
 { "mcpServers": { "emuwarden": { "command": "<安装目录>\\python-env\\Scripts\\python.exe", "args": ["<安装目录>\\mcp\\server.py"] } } }
 ```
 
-接上后有五个工具：
+接上后有六个工具：
 
 | 工具 | 用途 |
 | --- | --- |
@@ -35,7 +35,12 @@ mcp-clients.cmd register claude
 | `power` | 开机、关机、重启。有人在用时不让关。`force=true` 能越过别的 AI 的占用和后台只读，会留记录；你本人在用时（开着持续接管，或刚在画面里动过）强制也关不了 |
 | `acquire` | 先占住再干活，需要时顺便开机。`priority="update"` 给不能等的游戏更新：先请对方让出，30 秒后强行接手 |
 | `release` | 用完放开。`close=true` 顺便关机 |
-| `read` | 只读截屏和 OCR，可以只看一块区域、等某段文字出现 |
+| `read` | 只读截屏和 OCR，可以只看一块区域、等某段文字出现。用 `mode="ui_tree"` 直接读 Android 无障碍控件 |
+| `app` | 查前台、列第三方包、管理应用、读写设备剪贴板。写入自动占位，遇到冲突按提示等待 |
+
+`read(mode="ui_tree")` 每次最多返回 80 个节点、约 24 KB。用 `filter` 匹配文字、描述、资源 ID 或类名，或用 `crop=[x,y,w,h]` 限定控件中心所在区域。节点的 `bounds=[左,上,右,下]` 和 `cx,cy` 都是设备原屏坐标。此模式不接受 `wait_for`。没有匹配控件或读取失败时默认说明原因，加 `fallback="ocr"` 可改走原有 OCR，返回 `elements` 和 `fallback_reason`。
+
+`app` 的 `action` 选 `foreground` 查前台，`list` 列第三方包。指定 `package` 可用 `launch`、`force_stop`、`clear`、`uninstall`，后两项会删除数据。`install` 使用 `apk` 绝对路径，支持覆盖安装。设备支持 `cmd clipboard` 时用 `clipboard_get` 读取，或 `clipboard_set` 加 `text` 写入。
 
 建议在给 AI 的项目说明里加一句：“操作模拟器直接用 adb；开关机用 emuwarden 的 power；用完 release。”
 

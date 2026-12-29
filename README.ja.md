@@ -1,12 +1,18 @@
 # EmuWarden
 
-EmuWarden は、ユーザーと複数の AI エージェントによる Android エミュレーターへのアクセスを調整する Windows 常駐アプリです。
+Windows で LDPlayer や MuMu を複数起動しても、EmuWarden は ADB の書き込みを端末ごとに排他制御し、手動操作を優先しながら、アイドル時の自動終了、LDPlayer のメモリ警告、MCP 経由の省トークンな UI ツリー取得と OCR に対応します。
 
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue)
 [![GitHub Release](https://img.shields.io/github/v/release/Jiuhau/emuwarden)](https://github.com/Jiuhau/emuwarden/releases/latest)
 
 [简体中文](README.md) | [English](README.en.md) | **日本語**
+
+**PowerShell で一行インストール** · リポジトリのスクリプトを信頼できる場合に実行してください。既定は最新版で、末尾に `-Version <リリースタグ>` を追加して指定できます。`.zip.sha256` がない場合や不一致の場合は中止します。インストール時に ADB 接続が切れます。
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/Jiuhau/emuwarden/main/scripts/bootstrap.ps1)))
+```
 
 ![任意で導入できる Agent Console の EmuWarden ページに、エミュレーターの占有状況と拒否された操作の履歴を表示した例です。](docs/images/console-page.png)
 
@@ -18,9 +24,14 @@ EmuWarden は、ユーザーと複数の AI エージェントによる Android 
 | --- | --- |
 | ADB ゲートウェイと読み書きの制御 | `127.0.0.1:5037` で待ち受け、ローカルの ADB サーバー（15037 番ポート）に転送します。読み取りは並行実行し、書き込みはインスタンス単位で排他制御します。競合時は占有者とアイドル時間を返します。未知のコマンドは書き込みとして扱います。複数起動時の書き込みには `adb -s <シリアル番号>` を指定します。 |
 | 手動操作の優先 | エミュレーター画面内で操作すると、AI のフォアグラウンド操作を 30 秒間停止します。吹き出しまたはトレイから手動操作の継続と解除を選択できます。停止中や手動操作中は強制終了や再起動の要求も拒否します。 |
-| MCP ツール | `status` で状態確認、`power` で電源制御、`acquire` で占有、`release` で解放、`read` で画面取得、文字認識、指定文字列の表示待ちを行います。 |
+| MCP ツール | `status` で状態確認、`power` で電源制御、`acquire` で占有、`release` で解放、`read` で画面取得、文字認識、指定文字列の表示待ちを行います。 `app` でアプリとクリップボードを管理します。 |
 | 自動終了 | 既定では無操作が 5 分続くと終了します。最後の 60 秒間はキャンセルできます。読み書き、解析ツールの動作、手動操作、リモート接続は稼働として扱います。手動操作の継続中は計時を停止します。 |
 | メモリ警告 | LDPlayer の仮想マシンのプライベートメモリが 6 GiB を超えると、占有中の AI に通知し、その後は 1 GiB 増えるごとに再通知します。しきい値は変更可能で、警告による再起動は行いません。 |
+
+- `read(device="ld:0", mode="ui_tree", fallback="ocr")` — 端末の画面座標で要素とタップ位置を返します。文字、説明、ID、クラス、中心点が入る領域で絞り込めます。ゲームなどで要素がない場合は OCR に切り替えられます。
+- `app(device="ld:0", action="foreground")` — 前面のアプリとサードパーティ製パッケージを確認し、パッケージ名で起動、強制停止、データ消去、削除、絶対パスで APK をインストールできます。クリップボードは OS の `cmd clipboard` 対応が必要です。書き込みは排他制御され、手動操作が優先されます。データ消去と削除でデータが失われます。
+  - `foreground`, `list`, `clipboard_get`, `clipboard_set(text)`
+  - `launch(package)`, `force_stop(package)`, `clear(package)`, `uninstall(package)`, `install(apk)`
 
 ## 関連プロジェクト
 

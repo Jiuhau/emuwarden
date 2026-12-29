@@ -60,7 +60,7 @@ static class ShellCommands
 
         // 看子命令才知道
         Writes("pm", null, a => First(a, "list", "path", "dump"), "查询应用"),
-        Writes("cmd", null, a => a is ["package", "list" or "path" or "dump" or "resolve-activity", ..], "查询应用"),
+        Writes("cmd", null, a => a is ["clipboard", "get"] or ["package", "list" or "path" or "dump" or "resolve-activity", ..], "查询信息"),
         Writes("settings", Edit, a => First(a, "get"), Info),
         Writes("wm", "改屏幕分辨率", a => a is ["size" or "density"], Info),
 

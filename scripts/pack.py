@@ -204,10 +204,12 @@ def main():
         for name in ["manifest.json", *files]:
             archive.write(package / name, name)
     os.replace(partial, target)
+    digest = file_hash(target)
+    target.with_suffix(".zip.sha256").write_text(f"{digest}  {target.name}\n", encoding="ascii")
     shutil.rmtree(build, ignore_errors=True)
     print(f"出好了：{target}\n版本 {number}，提交 {commit[:7]}{'（带没提交的改动）' if commit.endswith('-dirty') else ''}，"
           f"{len(files)} 个文件，{target.stat().st_size / 1048576:.0f} MB，用了 {time.monotonic() - started:.0f} 秒，"
-          f"SHA-256 {file_hash(target)}")
+          f"SHA-256 {digest}")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,18 @@
 # EmuWarden
 
-EmuWarden is a Windows tray application that coordinates access to Android emulators for users and multiple AI agents.
+On Windows, EmuWarden lets AI agents read LDPlayer and MuMu instances in parallel, locks ADB writes per instance, yields to your input, shuts down idle instances, warns about LDPlayer memory use and offers low-token UI trees or OCR via MCP.
 
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue)
 [![GitHub Release](https://img.shields.io/github/v/release/Jiuhau/emuwarden)](https://github.com/Jiuhau/emuwarden/releases/latest)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
+
+**One-line PowerShell install** · Run only if you trust the repository script. Append `-Version <release-tag>` to override latest. Missing or mismatched `.zip.sha256` files stop installation. Installation interrupts active ADB sessions.
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/Jiuhau/emuwarden/main/scripts/bootstrap.ps1)))
+```
 
 ![The EmuWarden page in the optional Agent Console shows emulator ownership and blocked requests using sample data.](docs/images/console-page.png)
 
@@ -18,9 +24,14 @@ EmuWarden is a Windows tray application that coordinates access to Android emula
 | --- | --- |
 | ADB gateway and read/write locking | The gateway listens on `127.0.0.1:5037` and forwards requests to the local ADB server on port 15037. Reads run concurrently. Writes require exclusive access per instance. Conflicts report the owner and idle time. Unknown commands count as writes. With multiple instances running, specify `adb -s <serial>` for writes. |
 | User priority | Input within the emulator display pauses foreground AI operations for 30 seconds. Use the overlay or tray to take or relinquish control. Shutdown and restart requests, including forced requests, are rejected during either form of user control. |
-| MCP tools | `status` reports state, `power` controls power, `acquire` reserves an instance, `release` relinquishes it, and `read` captures screenshots, recognizes text or waits for specified text. |
+| MCP tools | `status` reports state, `power` controls power, `acquire` reserves an instance, `release` relinquishes it, and `read` captures screenshots, recognizes text or waits for specified text. `app` manages apps and the clipboard. |
 | Idle shutdown | The default timeout is five minutes, with cancellation available during the final 60 seconds. Reads, writes, reverse engineering tools, user input and remote sessions count as activity. Holding manual control suspends the timer. |
 | Memory alerts | When an LDPlayer VM exceeds 6 GiB of private memory, the current AI owner receives an alert and another for each additional GiB. The threshold is configurable. Alerts never trigger restarts. |
+
+- `read(device="ld:0", mode="ui_tree", fallback="ocr")` — Get controls and tap centers in device pixels. Filter by text, description, ID, class or center inside a crop. Games without native controls can fall back to OCR.
+- `app(device="ld:0", action="foreground")` — Inspect the foreground activity and third-party packages, launch, stop, clear or uninstall by package, or install an APK by absolute path. Clipboard actions require system support for `cmd clipboard`. Writes respect locks and user priority. Clearing or uninstalling deletes data.
+  - `foreground`, `list`, `clipboard_get`, `clipboard_set(text)`
+  - `launch(package)`, `force_stop(package)`, `clear(package)`, `uninstall(package)`, `install(apk)`
 
 ## Related projects
 
