@@ -88,7 +88,7 @@ class Scheduler:
         except (OSError, UnicodeError):
             token = ""
         if not token:
-            raise SchedulerError("调度程序尚未启动")
+            raise SchedulerError("无法读取调度程序口令")
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=self.timeout)
         sent = False
         try:
@@ -101,7 +101,7 @@ class Scheduler:
         except TimeoutError:
             raise SchedulerError("调度程序响应超时，请查看最新状态后再决定是否重试" if sent else "无法连接调度程序") from None
         except (OSError, http.client.HTTPException):
-            raise SchedulerError("与调度程序连接中断，请查看最新状态后再决定是否重试" if sent else "调度程序未启动") from None
+            raise SchedulerError("与调度程序连接中断，请查看最新状态后再决定是否重试" if sent else "无法连接调度程序") from None
         except ValueError:
             raise SchedulerError("调度程序返回格式无效") from None
         finally:
@@ -204,7 +204,7 @@ def _from_v2(own, tray_ok, global_paused=False):
     elif state == "closing":
         out.update(state="busy", reason="正在关机")
     if own.get("update_preempting"):
-        out["note"] = "游戏更新优先接管中，原占用方需先让行"
+        out["note"] = "游戏更新优先接管中，原占用方须暂停写入并释放占用"
     return out
 
 
@@ -341,7 +341,7 @@ def snapshot(tray, backend, scheduler=None, now=None):
 
     bad_own = [d["ownership"]["reason"] for d in devices if not d["ownership"]["ok"]]
     service_ok = (raw.get("ok") is not False) and not bad_own
-    service_err = "" if service_ok else (next((r for r in bad_own if r), "") or "EmuWarden 未运行")
+    service_err = "" if service_ok else (next((r for r in bad_own if r), "") or "EmuWarden 未连接")
     summary = {
         "total": len(devices),
         "running": sum(1 for d in devices if d["running"]),
