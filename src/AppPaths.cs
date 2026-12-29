@@ -97,8 +97,8 @@ sealed class AppPaths
 
     /// <summary>雷电和 MuMu 都没找到时告诉用户怎么填；找到任意一个返回 null。</summary>
     public string MissingEmulatorHint => LdPlayerDir != null || MuMuDir != null ? null :
-        $"未检测到雷电模拟器或 MuMu。请在 {Path.Combine(DataDir, "config.json")} 中填写安装目录（反斜杠需双写），" +
-        @"例如 {""LdPlayerDir"": ""D:\\leidian\\LDPlayer9""} 或 {""MuMuDir"": ""D:\\MuMu""}，然后退出管家并重启。";
+        $"没找到雷电模拟器或 MuMu。请在 {Path.Combine(DataDir, "config.json")} 里写安装目录（反斜杠要写两个），" +
+        @"例如 {""LdPlayerDir"": ""D:\\leidian\\LDPlayer9""} 或 {""MuMuDir"": ""D:\\MuMu""}，然后退出管家重新打开。";
 
     public string LdPlayerDir => FirstDir("LdPlayerDir", _ldFound, "ldconsole.exe");
     public string MuMuDir => FirstDir("MuMuDir", _mumuFound, Path.Combine("nx_main", "mumu-cli.exe"), "mumu-cli.exe");
