@@ -135,7 +135,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     const o = d.ownership || {};
     const notes = [];
     if (o.draining) {
-      notes.push('<div class="emu-note danger"><strong>失联：</strong>' + esc(o.reason || '占用任务已失联，当前操作完成后释放') + '</div>');
+      notes.push('<div class="emu-note danger"><strong>失联：</strong>' + esc(o.reason || '当前操作完成后释放占用') + '</div>');
     }
     if (o.paused) {
       const msg = o.reason && !o.draining ? o.reason : ('人工操作中，AI 暂停操作' + (o.retryAfter > 0 ? '，' + o.retryAfter + ' 秒后重新检查' : ''));
@@ -144,7 +144,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
       notes.push('<div class="emu-note warn"><strong>暂停：</strong>' + esc(o.reason || '已暂停全部模拟器操作') + '</div>');
     }
     if (!o.ok) {
-      notes.push('<div class="emu-note danger"><strong>状态未知：</strong>' + esc(o.reason || '无法获取占用状态（EmuWarden 未运行）') + '</div>');
+      notes.push('<div class="emu-note danger"><strong>状态未知：</strong>' + esc(o.reason || '无法获取占用状态') + '</div>');
     } else if (o.state === 'held' && o.reason && !o.draining && !o.paused && !o.globalPaused) {
       notes.push('<div class="emu-note warn">' + esc(o.reason) + '</div>');
     }
@@ -212,14 +212,14 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     if (d.error) {
       banners.push('<div class="alert-box visible" role="alert"><span>' + esc(d.error) + '</span></div>');
     } else if (!d.serviceOk) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>无法获取占用状态（EmuWarden 未运行）' +
+      banners.push('<div class="alert-box visible warn" role="status"><span>无法获取占用状态' +
         (d.serviceError ? '：' + esc(d.serviceError) : '') + '。当前仅显示开机状态。</span></div>');
     }
     if (devices.some(function (x) { return x.ownership && x.ownership.globalPaused; })) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>已暂停全部模拟器操作，AI 无法操作。</span></div>');
+      banners.push('<div class="alert-box visible warn" role="status"><span>已暂停全部模拟器操作。</span></div>');
     }
     if (d.schedulerOk === false && d.schedulerError) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>调度程序未连接（' + esc(d.schedulerError) + '），无法显示排队任务。</span></div>');
+      banners.push('<div class="alert-box visible warn" role="status"><span>无法显示排队任务（' + esc(d.schedulerError) + '）。</span></div>');
     }
 
     const filters = '<div class="emu-controls"><div class="role-pills" role="group" aria-label="筛选模拟器">' +

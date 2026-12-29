@@ -62,7 +62,7 @@ def move(source, target, root, seconds=8):
                 who = [procs.describe(p, rows) for p in (*servers, *others, *procs.trays(root))]
                 raise SetupError(f"{source} 正被占用，无法替换。" + (
                     "占用进程：\n" + "\n".join("  " + w for w in who) if who else
-                    "未识别到占用进程：请检查是否有终端或资源管理器窗口打开了该目录")) from error
+                    "未识别到占用进程。请关闭打开该目录的终端或资源管理器窗口后重试")) from error
         time.sleep(0.3)
 
 
@@ -168,7 +168,7 @@ def note_location(root, version, commit):
 
 
 # ---------- 安装 ----------
-FORCE_HINT = "请等待释放后重试，或加 --force 强制替换（正在使用的连接会短暂中断；若内置 Python 变更，通过 acquire 持有的占用约 45 秒后失效）"
+FORCE_HINT = "请等待释放后重试，或加 --force 强制替换（adb 会短暂断开，需重建端口转发。若内置 Python 变更，acquire 占用约 45 秒后失效，需重新领用）"
 
 
 def install(package, root=None, paths_file=None, force=False, start=True, page_folder=None):
@@ -230,9 +230,9 @@ def _replace(package, root, changed, stale, paths_file, force, start):
         write_json(fresh / RECORD, {"version": package.version, "commit": package.commit,
                                     "installedAt": time.strftime("%Y-%m-%d %H:%M:%S"), "files": package.files})
         if force:
-            say("[!] 已跳过占用检查：替换期间设备连接会短暂中断，占用状态将从状态文件恢复")
+            say("[!] 已跳过占用检查：替换期间 adb 会短暂断开，需重建端口转发。占用状态将从状态文件恢复")
             if "python-env" in changed:
-                say("[!] 内置 Python 已变更，将关闭 AI 客户端打开的 emuwarden 工具；通过 acquire 持有的占用约 45 秒后失效，需重新申请")
+                say("[!] 内置 Python 已变更，将关闭 AI 客户端打开的 emuwarden 工具；通过 acquire 持有的占用约 45 秒后失效，需重新领用")
         else:
             procs.refuse_if_in_use(root, FORCE_HINT)
         was_running = False
@@ -285,12 +285,12 @@ def link_page(root, folder):
 def what_next(root, version, from_console):
     """装完还要用户接着做的事，一行一件。"""
     if old := legacy_pages(paths_of(root).data_dir):
-        say(f"{NEXT}中控台存在旧版手动复制的页面（{old[0]}）。请先运行 \"{root / EXE}\" console-plugin remove，再从中控台插件页安装。")
+        say(f"{NEXT}中控台存在旧版手动复制的页面（{old[0]}）。请先运行 \"{root / EXE}\" console-plugin remove，再在中控台「插件管理」页点击「刷新」，用「从文件安装」选择此安装包。")
     elif not from_console and console():
         page = console_page()
         if page is not None and page.get("version") != version:
             say(NEXT + (f"中控台页面仍为 {page['version']} 版，" if page else "如需在中控台查看模拟器，")
-                + "请在中控台插件页选择「从文件安装」并选择该安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>"))
+                + "在中控台「插件管理」页点击「从文件安装」，选择此安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>"))
     if not mcp_clients.anywhere(root):
         say(f"{NEXT}如需让 AI 使用开关机、独占、读屏工具，请登记 MCP：运行 \"{root / 'mcp-clients.cmd'}\" register claude"
             "（或 codex、agy、kimi）。仅使用 adb 无需登记。")
@@ -347,7 +347,7 @@ class Removal:
         for row in self.clients:
             yield f"移除 {mcp_clients.title(row)} 中的 MCP 登记"
         if self.autostart:
-            yield "移除开机自启"
+            yield "取消管家开机自动启动"
         for folder in self.pages:
             yield f"删除旧版手动复制的中控台页面 {folder}"
         if self.remove_data:
@@ -366,7 +366,7 @@ class Removal:
             yield f"自定义缓存目录：{self.cache_dir}"
         yield "手动写入 AI 客户端的 emuwarden 登记需自行删除"
         if console() and (page := console_page()) and page.get("canRemove"):
-            yield "中控台模拟器页：请在中控台插件页卸载，或运行 " + console_line("plugin", "remove", PAGE_ID)
+            yield "中控台模拟器页：请在中控台「插件管理」页点击「卸载」，或运行 " + console_line("plugin", "remove", PAGE_ID)
 
     def carry_out(self, force=False):
         with only_one():
@@ -383,7 +383,7 @@ class Removal:
         for place in (self.root, *([self.data_dir] if self.remove_data else []), *self.pages):
             may_write(place)
         root, gone = self.root, self.root / GONE
-        hint = "请等待释放后再卸载，或加 --force"
+        hint = "请等待释放后再卸载，或加 --force 强制卸载。管家和 MCP 工具将退出，模拟器继续运行。恢复使用需重新安装"
         recover(root, force, hint)
         self.names = self._names()      # 换回去以后才是要删的那一版
         if not force:

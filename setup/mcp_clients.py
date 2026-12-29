@@ -188,7 +188,7 @@ def register(root, client, home, say):
         say(f"{where}：已登记且指向正确" + ("" if mine else "（非本工具登记，卸载时保留）"))
         return True
     if found and not (mine and same_command(found, mine["command"])):
-        say(f"{where}：已存在其他 {NAME} 登记（{found[0]}），未修改。如需替换，请先删除旧登记")
+        say(f"{where}：已存在其他 {NAME} 登记（{found[0]}），未修改。如需替换，请在该客户端删除旧登记后重新运行登记命令")
         return False
     if not info["add"] or not _program(client):
         say(f"{where}：" + ("不支持命令行登记" if not info["add"] else f"未找到 {client} 命令")

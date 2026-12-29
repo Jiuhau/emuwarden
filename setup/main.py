@@ -36,7 +36,7 @@ def from_console():
 def installed_root(given):
     root = find_root(given, write=True)
     if not (root / EXE).is_file():
-        raise SetupError(f"上次安装或卸载未完成（{root}）。请重新运行安装包里的 install.cmd，或运行 uninstall.cmd 完成卸载" if installed(root) else f"未安装模拟器管家（已检查 {root}）")
+        raise SetupError(f"上次安装或卸载未完成（{root}）。请解压安装包，运行 install.cmd 重新安装或运行 uninstall.cmd 完成卸载" if installed(root) else f"未安装模拟器管家（已检查 {root}）")
     return root
 
 

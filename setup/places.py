@@ -159,7 +159,7 @@ def paths_of(root):
     try:
         return emuwarden_paths.Paths(root, env=env)
     except (OSError, ValueError, emuwarden_paths.IsolationError) as error:
-        raise SetupError(f"无法解析路径配置 {Path(root) / 'paths.json'}：{error}") from None
+        raise SetupError(f"无法解析路径配置 {Path(root) / 'paths.json'}：{error}。请修正配置后重试") from None
 
 
 def program(root):
@@ -256,7 +256,7 @@ class Package:
         self.app = self.root / "app"
         manifest = read_json(self.root / MANIFEST)
         if not manifest or not isinstance(manifest.get("files"), dict) or not self.app.is_dir():
-            raise SetupError(f"{self.root} 不是有效的模拟器管家安装包，或未完整解压")
+            raise SetupError(f"{self.root} 不是有效的模拟器管家安装包，或未完整解压。请重新解压安装包后重试")
         self.manifest = manifest
         self.version, self.commit = manifest["version"], manifest.get("commit", "")
         self.files = {k[4:]: v for k, v in manifest["files"].items() if k.startswith("app/")}

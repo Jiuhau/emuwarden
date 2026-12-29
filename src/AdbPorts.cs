@@ -71,7 +71,7 @@ sealed class AdbPortSetup
     {
         string setting = "ADB_SERVER_SOCKET=" + value;
         if (!value.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
-            return new(null, 0, setting, $"{setting} 格式不受支持，相关 adb 命令不经过管家。请删除该环境变量。");
+            return new(null, 0, setting, $"{setting} 不是管家认得的写法，用它的 adb 命令不经过管家。删掉这个变量即可。");
         string rest = value[4..];
         int colon = rest.LastIndexOf(':');
         return colon < 0 ? Parse("", rest, setting) : Parse(rest[..colon].Trim('[', ']'), rest[(colon + 1)..], setting);
@@ -80,14 +80,14 @@ sealed class AdbPortSetup
     static Target Parse(string host, string portText, string setting)
     {
         if (!int.TryParse(portText, out int port) || port is <= 0 or > 65535)
-            return new(null, 0, setting, $"{setting} 端口无效，相关 adb 命令不经过管家。请删除该环境变量。");
+            return new(null, 0, setting, $"{setting} 里的端口看不懂，用它的 adb 命令不经过管家。删掉这个变量即可。");
         IPAddress ip = null;
         if (host.Length == 0 || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) ip = IPAddress.Loopback;
         else if (IPAddress.TryParse(host, out var parsed)) ip = parsed;
         if (ip == null || !IPAddress.IsLoopback(ip))
-            return new(null, port, setting, $"{setting} 不是本机回环地址，相关 adb 命令不经过管家。请删除该环境变量。");
+            return new(null, port, setting, $"{setting} 不是本机回环地址，用它的 adb 命令不经过管家。删掉这个变量即可。");
         if (ip.AddressFamily != AddressFamily.InterNetwork)
-            return new(null, port, setting, $"{setting} 指向 IPv6 回环，管家仅支持 IPv4。请改用 127.0.0.1 或删除该环境变量。");
+            return new(null, port, setting, $"{setting} 指向 IPv6 回环，管家只听 IPv4。改用 127.0.0.1 或删掉这个变量。");
         return new(ip, port, setting, null);
     }
 

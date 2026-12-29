@@ -96,7 +96,7 @@ sealed class AdbGateway : IDisposable
         // 隔离实例：端口已经被外面的程序占着就停在这里，不共用，也不去请它退出
         if (new[] { _cfg.GatewayPort, _cfg.UpstreamPort }.FirstOrDefault(p => !Isolation.MayUsePort(p)) is > 0 and var taken)
         {
-            LastError = $"端口 {taken} 被沙盒外程序占用";
+            LastError = $"端口 {taken} 被沙盒外面的程序占着";
             Log.Line($"[警告] 隔离实例：{LastError}，网关没有启动");
             return;
         }
@@ -104,7 +104,7 @@ sealed class AdbGateway : IDisposable
         // 一个 adb.exe 都没有、上游端口也没人接时不抢网关端口：抢过来只会让本机原来能用的 adb 也断掉
         if (string.IsNullOrEmpty(_cfg.PreferredAdbExe) && !IsPortBound(_cfg.UpstreamPort))
         {
-            LastError = "未找到模拟器自带的 adb.exe";
+            LastError = "没找到模拟器自带的 adb.exe";
             Log.Line($"[警告] {LastError}，网关不接管 {_cfg.GatewayPort}");
             return;
         }
@@ -163,7 +163,7 @@ sealed class AdbGateway : IDisposable
         {
             if (t.Problem != null) Warn(t.Problem);
             else if (t.Port == _cfg.UpstreamPort)
-                Warn($"{t.Setting} 指向管家的内部端口，adb 命令会绕过管家。请删除该环境变量，或在 config.json 中修改 UpstreamPort。");
+                Warn($"{t.Setting} 指向管家的内部端口，adb 命令会绕过管家。删掉这个变量，或在 config.json 改 UpstreamPort。");
             else if (t.Port != _cfg.GatewayPort || !t.Address.Equals(IPAddress.Loopback))
                 ListenAlso(t);
         }
@@ -171,12 +171,12 @@ sealed class AdbGateway : IDisposable
 
     void ListenAlso(AdbPortSetup.Target t)
     {
-        string how = $"adb 命令未经过管家。请删除该环境变量（或改为 {_cfg.GatewayPort}），或释放端口后重启管家。";
+        string how = $"adb 命令没经过管家。删掉这个变量（或改成 {_cfg.GatewayPort}），或腾出端口后重开管家。";
         if (AdbPortSetup.Occupied(t.Address, t.Port))
         {
             if (!PortSetup.HeldByLocalAdb(t.Port) || !AdbPortSetup.SpeaksAdb(t.Address, t.Port))
             {
-                Warn($"{t.Setting}：端口 {t.Port} 被其他程序占用，{how}");
+                Warn($"{t.Setting}：端口 {t.Port} 被别的程序占着，{how}");
                 return;
             }
             // 和 5037 一样：请原来的 adb 服务退让
@@ -185,7 +185,7 @@ sealed class AdbGateway : IDisposable
                 Thread.Sleep(100);
             if (AdbPortSetup.Occupied(t.Address, t.Port))
             {
-                Warn($"{t.Setting}：端口 {t.Port} 上的 adb 服务未退出，{how}");
+                Warn($"{t.Setting}：端口 {t.Port} 上的 adb 服务没退出，{how}");
                 return;
             }
         }
@@ -200,7 +200,7 @@ sealed class AdbGateway : IDisposable
         catch (Exception ex)
         {
             Log.Error($"ADB 网关监听 {t.Address}:{t.Port} 失败", ex);
-            Warn($"{t.Setting}：端口 {t.Port} 无法监听，{how}");
+            Warn($"{t.Setting}：端口 {t.Port} 监听不了，{how}");
         }
     }
 

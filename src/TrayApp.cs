@@ -206,7 +206,7 @@ sealed class TrayApp : ApplicationContext
         var cancelClose = new ToolStripMenuItem("这次先别自动关", null, (_, _) =>
         {
             int n = _mgr.CancelAllAutoClose();
-            _tray.ShowBalloonTip(2000, "模拟器管家（EmuWarden）", n > 0 ? $"已取消 {n} 台模拟器的自动关机" : "当前无倒计时关机的设备", ToolTipIcon.Info);
+            _tray.ShowBalloonTip(2000, "模拟器管家（EmuWarden）", n > 0 ? $"已取消 {n} 台模拟器的自动关机" : "暂无设备正在倒计时关机", ToolTipIcon.Info);
         });
 
         var autoClose = new ToolStripMenuItem("空闲 5 分钟自动关模拟器") { CheckOnClick = true, Checked = _cfg.AutoClose };
