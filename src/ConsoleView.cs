@@ -61,7 +61,7 @@ static class ConsoleView
                         if (doc.RootElement.ValueKind == JsonValueKind.Object) return line;
                     }
                     catch (JsonException) { }
-                return Failed(Clip(LastLine(await error.ConfigureAwait(false))) ?? "EmuWarden 状态接口没有返回可读结果");
+                return Failed(Clip(LastLine(await error.ConfigureAwait(false))) ?? "EmuWarden 状态接口返回内容无效");
             }
             catch (OperationCanceledException)
             {

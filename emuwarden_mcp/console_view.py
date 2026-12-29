@@ -88,7 +88,7 @@ class Scheduler:
         except (OSError, UnicodeError):
             token = ""
         if not token:
-            raise SchedulerError("调度程序还没启动过")
+            raise SchedulerError("调度程序尚未启动")
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=self.timeout)
         sent = False
         try:
@@ -99,19 +99,19 @@ class Scheduler:
             response = connection.getresponse()
             status, value = response.status, json.loads(response.read())
         except TimeoutError:
-            raise SchedulerError("调度程序没有及时回应，看一眼最新状态再决定要不要重试" if sent else "连不上调度程序") from None
+            raise SchedulerError("调度程序响应超时，请查看最新状态后再决定是否重试" if sent else "无法连接调度程序") from None
         except (OSError, http.client.HTTPException):
-            raise SchedulerError("和调度程序的连接断了，看一眼最新状态再决定要不要重试" if sent else "调度程序没启动") from None
+            raise SchedulerError("与调度程序连接中断，请查看最新状态后再决定是否重试" if sent else "调度程序未启动") from None
         except ValueError:
-            raise SchedulerError("调度程序的回复读不懂") from None
+            raise SchedulerError("调度程序返回格式无效") from None
         finally:
             connection.close()
         if status == 401:
-            raise SchedulerError("和调度程序对不上口令，重启它再试")
+            raise SchedulerError("调度程序口令不匹配，请重启调度程序")
         if isinstance(value, dict) and value.get("ok") is True:
             return value.get("result")
         error = value.get("error") if isinstance(value, dict) and isinstance(value.get("error"), dict) else {}
-        raise SchedulerError(field(error.get("message"), 600) or "调度程序没做成，也没说原因")
+        raise SchedulerError(field(error.get("message"), 600) or "调度程序执行失败，未返回原因")
 
 
 def scheduler_from(paths):
@@ -198,13 +198,13 @@ def _from_v2(own, tray_ok, global_paused=False):
     elif state == "held":
         out["state"] = "held"
     elif state == "human_hold":
-        out.update(paused=True, reason="你开了持续接管，AI 先停着")
+        out.update(paused=True, reason="已开启持续接管，AI 暂停操作")
     elif state == "human_paused":
         out.update(paused=True, retry_after=own.get("human_pause_seconds"))
     elif state == "closing":
         out.update(state="busy", reason="正在关机")
     if own.get("update_preempting"):
-        out["note"] = "游戏更新正在插队，原占用方会先让出来"
+        out["note"] = "游戏更新优先接管中，原占用方需先让行"
     return out
 
 
@@ -324,7 +324,7 @@ def snapshot(tray, backend, scheduler=None, now=None):
         if isinstance(raw, Exception):
             raise raw
         if not isinstance(raw, dict) or not isinstance(raw.get("devices"), list):
-            return _failed(at, "EmuWarden 状态接口返回格式不对", sched_ok, sched_err)
+            return _failed(at, "EmuWarden 状态接口返回格式无效", sched_ok, sched_err)
         if raw.get("error"):
             return _failed(at, field(raw["error"], 300), sched_ok, sched_err)
     except Exception as exc:
@@ -341,7 +341,7 @@ def snapshot(tray, backend, scheduler=None, now=None):
 
     bad_own = [d["ownership"]["reason"] for d in devices if not d["ownership"]["ok"]]
     service_ok = (raw.get("ok") is not False) and not bad_own
-    service_err = "" if service_ok else (next((r for r in bad_own if r), "") or "EmuWarden 没在运行")
+    service_err = "" if service_ok else (next((r for r in bad_own if r), "") or "EmuWarden 未运行")
     summary = {
         "total": len(devices),
         "running": sum(1 for d in devices if d["running"]),

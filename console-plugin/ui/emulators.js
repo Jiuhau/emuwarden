@@ -42,7 +42,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     const o = d.ownership || {};
     if (!o.ok) return pill('danger', '占用未知', false);
     if (o.draining) return pill('danger', '已失联', true);
-    if (o.paused) return pill('attention', o.retryAfter > 0 ? '你在操作 · 剩 ' + o.retryAfter + ' 秒' : '你在操作', false);
+    if (o.paused) return pill('attention', o.retryAfter > 0 ? '人工操作 · 剩 ' + o.retryAfter + ' 秒' : '人工操作', false);
     if (o.globalPaused) return pill('attention', '全部暂停', false);
     if (o.state === 'held') return pill('review', '占用中', true);
     if (o.state === 'busy') return pill('attention', '忙碌', false);
@@ -64,7 +64,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     const extra = [meta, wait, showWait && t.waitingFor ? '等「' + t.waitingFor + '」' : ''].filter(Boolean).join(' · ');
     const body = '<strong>' + esc(t.name) + '</strong>' + (extra ? '<span class="emu-task-meta">' + esc(extra) + '</span>' : '');
     if (openTask && t.id && (!canOpenTask || canOpenTask())) {
-      return '<button type="button" class="emu-task-chip" data-emu-task="' + esc(t.id) + '" title="在工作台查看这个后台任务">' + body + '</button>';
+      return '<button type="button" class="emu-task-chip" data-emu-task="' + esc(t.id) + '" title="在工作台查看该任务">' + body + '</button>';
     }
     return '<span class="emu-task-chip static">' + body + '</span>';
   }
@@ -72,7 +72,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
   function renderConnection(d) {
     const parts = [];
     if (d.running) {
-      parts.push(d.adbState === 'device' ? '已连上' : '没连上（' + (d.adbState || 'offline') + '）');
+      parts.push(d.adbState === 'device' ? '已连接' : '未连接（' + (d.adbState || 'offline') + '）');
     } else {
       parts.push('未启动');
     }
@@ -94,9 +94,9 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
         whoHtml = '<span class="emu-strong">后台任务</span><span class="emu-chip-list">' +
           runningTasks.map(function (t) { return renderTaskChip(t, now, false); }).join('') + '</span>';
       } else {
-        whoHtml = '<span class="emu-strong">' + esc(o.holderName || '别的程序') + '</span>';
+        whoHtml = '<span class="emu-strong">' + esc(o.holderName || '其他程序') + '</span>';
       }
-      rows.push('<div class="emu-row"><span class="emu-label">被谁占着</span><div class="emu-val">' + whoHtml + '</div></div>');
+      rows.push('<div class="emu-row"><span class="emu-label">占用者</span><div class="emu-val">' + whoHtml + '</div></div>');
 
       const whatParts = [];
       if (o.taskLabel || o.owner) whatParts.push(esc(o.taskLabel || o.owner));
@@ -104,8 +104,8 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
         const actionTime = o.lastActionAt ? '（' + esc(formatClock(o.lastActionAt)) + '）' : '';
         whatParts.push('<span class="emu-muted">最近操作：' + esc(o.lastAction) + actionTime + '</span>');
       }
-      rows.push('<div class="emu-row"><span class="emu-label">正在做什么</span><div class="emu-val">' +
-        (whatParts.length ? whatParts.join(' · ') : '<span class="emu-muted">没说</span>') + '</div></div>');
+      rows.push('<div class="emu-row"><span class="emu-label">当前操作</span><div class="emu-val">' +
+        (whatParts.length ? whatParts.join(' · ') : '<span class="emu-muted">未说明</span>') + '</div></div>');
 
       let durationHtml = '';
       if (o.acquiredAt) {
@@ -115,16 +115,16 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
       } else {
         durationHtml = '';
       }
-      if (durationHtml) rows.push('<div class="emu-row"><span class="emu-label">占了多久</span><div class="emu-val">' + durationHtml + '</div></div>');
+      if (durationHtml) rows.push('<div class="emu-row"><span class="emu-label">占用时长</span><div class="emu-val">' + durationHtml + '</div></div>');
     } else if (o.state === 'busy') {
       rows.push('<div class="emu-row"><span class="emu-label">占用状态</span><div class="emu-val">' +
         esc(o.reason || '设备忙碌') + '</div></div>');
       if (runningTasks.length) {
-        rows.push('<div class="emu-row"><span class="emu-label">在用它的后台任务</span><div class="emu-val"><span class="emu-chip-list">' +
+        rows.push('<div class="emu-row"><span class="emu-label">后台任务</span><div class="emu-val"><span class="emu-chip-list">' +
           runningTasks.map(function (t) { return renderTaskChip(t, now, false); }).join('') + '</span></div></div>');
       }
     } else if (runningTasks.length) {
-      rows.push('<div class="emu-row"><span class="emu-label">在用它的后台任务</span><div class="emu-val"><span class="emu-chip-list">' +
+      rows.push('<div class="emu-row"><span class="emu-label">后台任务</span><div class="emu-val"><span class="emu-chip-list">' +
         runningTasks.map(function (t) { return renderTaskChip(t, now, false); }).join('') + '</span></div></div>');
     }
 
@@ -135,16 +135,16 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     const o = d.ownership || {};
     const notes = [];
     if (o.draining) {
-      notes.push('<div class="emu-note danger"><strong>失联：</strong>' + esc(o.reason || '占着它的任务失联了，等手上那步做完就放开') + '</div>');
+      notes.push('<div class="emu-note danger"><strong>失联：</strong>' + esc(o.reason || '占用任务已失联，当前操作完成后释放') + '</div>');
     }
     if (o.paused) {
-      const msg = o.reason && !o.draining ? o.reason : ('你在手动操作，AI 先停着' + (o.retryAfter > 0 ? '，' + o.retryAfter + ' 秒后重新检查' : ''));
+      const msg = o.reason && !o.draining ? o.reason : ('人工操作中，AI 暂停操作' + (o.retryAfter > 0 ? '，' + o.retryAfter + ' 秒后重新检查' : ''));
       notes.push('<div class="emu-note warn"><strong>暂停：</strong>' + esc(msg) + '</div>');
     } else if (o.globalPaused) {
-      notes.push('<div class="emu-note warn"><strong>暂停：</strong>' + esc(o.reason || '模拟器操作全部暂停了') + '</div>');
+      notes.push('<div class="emu-note warn"><strong>暂停：</strong>' + esc(o.reason || '已暂停全部模拟器操作') + '</div>');
     }
     if (!o.ok) {
-      notes.push('<div class="emu-note danger"><strong>状态未知：</strong>' + esc(o.reason || '读不到谁在用（EmuWarden 没在运行）') + '</div>');
+      notes.push('<div class="emu-note danger"><strong>状态未知：</strong>' + esc(o.reason || '无法获取占用状态（EmuWarden 未运行）') + '</div>');
     } else if (o.state === 'held' && o.reason && !o.draining && !o.paused && !o.globalPaused) {
       notes.push('<div class="emu-note warn">' + esc(o.reason) + '</div>');
     }
@@ -165,7 +165,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     const o = d.ownership || {};
     const extraPills = [];
     if (o.readers > 0) extraPills.push(pill('transition', '后台读取 ' + o.readers + ' 个', false));
-    if (o.autoCloseIn != null) extraPills.push('<span class="emu-tag">' + esc(formatAutoClose(o.autoCloseIn)) + '后自动关</span>');
+    if (o.autoCloseIn != null) extraPills.push('<span class="emu-tag">' + esc(formatAutoClose(o.autoCloseIn)) + '后自动关机</span>');
 
     return '<article class="emu-card' + cardTone(d) + '" data-emu-device="' + esc(d.device) + '">' +
       '<div class="emu-head">' +
@@ -201,7 +201,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
         return '<div class="emu-row"><span class="emu-label" title="' + esc(e.at ? (formatFullTime ? formatFullTime(e.at) : formatClock(e.at)) : '') + '">' +
           esc(e.at ? formatClock(e.at) : '') + '</span><div class="emu-val"><span class="emu-tag">' + esc(e.kindLabel || e.kind) + '</span> ' + where +
           '<span class="emu-strong">' + esc(e.who) + '</span> ' + esc(e.text) +
-          (e.repeat > 0 ? '<span class="emu-muted">（又有 ' + e.repeat + ' 次）</span>' : '') + '</div></div>';
+          (e.repeat > 0 ? '<span class="emu-muted">（重复 ' + e.repeat + ' 次）</span>' : '') + '</div></div>';
       }).join('') + '</div></div></article>';
   }
 
@@ -212,14 +212,14 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     if (d.error) {
       banners.push('<div class="alert-box visible" role="alert"><span>' + esc(d.error) + '</span></div>');
     } else if (!d.serviceOk) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>读不到谁在用（EmuWarden 没在运行）' +
-        (d.serviceError ? '：' + esc(d.serviceError) : '') + '。现在只看得到开没开机，看不到谁在用。</span></div>');
+      banners.push('<div class="alert-box visible warn" role="status"><span>无法获取占用状态（EmuWarden 未运行）' +
+        (d.serviceError ? '：' + esc(d.serviceError) : '') + '。当前仅显示开机状态。</span></div>');
     }
     if (devices.some(function (x) { return x.ownership && x.ownership.globalPaused; })) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>模拟器操作全部暂停了，AI 现在点不了模拟器。</span></div>');
+      banners.push('<div class="alert-box visible warn" role="status"><span>已暂停全部模拟器操作，AI 无法操作。</span></div>');
     }
     if (d.schedulerOk === false && d.schedulerError) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>后台派活程序没连上（' + esc(d.schedulerError) + '），看不到排队的后台任务。</span></div>');
+      banners.push('<div class="alert-box visible warn" role="status"><span>调度程序未连接（' + esc(d.schedulerError) + '），无法显示排队任务。</span></div>');
     }
 
     const filters = '<div class="emu-controls"><div class="role-pills" role="group" aria-label="筛选模拟器">' +
@@ -234,9 +234,9 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
     const shown = devices.filter(function (x) { return matchesFilter(x, state.filter); });
     let listHtml = '';
     if (!devices.length) {
-      listHtml = d.error ? '' : '<div class="empty-state"><h3>本机没有检测到雷电或 MuMu 实例</h3><p>安装并配置雷电或 MuMu 后会自动出现在这里。</p></div>';
+      listHtml = d.error ? '' : '<div class="empty-state"><h3>未检测到雷电或 MuMu 实例</h3><p>安装并配置后自动显示。</p></div>';
     } else if (!shown.length) {
-      listHtml = '<div class="empty-state"><h3>当前筛选下没有模拟器</h3><p>切换回「全部」查看本机全部实例。</p></div>';
+      listHtml = '<div class="empty-state"><h3>当前筛选下没有模拟器</h3></div>';
     } else {
       listHtml = '<div class="emu-list">' + shown.map(function (item) { return renderCard(item, now); }).join('') + '</div>';
     }
@@ -284,7 +284,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
       text = '更新于 ' + formatClock(d.at) + ' · ' + parts.join('，');
     }
     const actions =
-      '<button type="button" class="btn btn-secondary' + (state.loading ? ' spinning' : '') + '" id="topRefreshEmulatorsBtn" title="立即重新读取模拟器状态 (F5)">' +
+      '<button type="button" class="btn btn-secondary' + (state.loading ? ' spinning' : '') + '" id="topRefreshEmulatorsBtn" title="重新读取状态 (F5)">' +
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>' +
         '<span>刷新</span>' +
       '</button>';
@@ -319,7 +319,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
       state.error = '';
     } catch (_) {
       if (req !== seq) return;
-      state.error = '读取模拟器状态失败，点右上角刷新再试。';
+      state.error = '读取模拟器状态失败，请刷新重试。';
     } finally {
       if (req === seq) {
         state.loading = false;

@@ -77,7 +77,7 @@ class Snapshot(unittest.TestCase):
         self.assertEqual((by["ld:0"]["ok"], by["ld:0"]["state"]), (True, "available"))
         held = by["ld:3"]
         self.assertEqual((held["state"], held["window"], held["taskLabel"], held["readers"]), ("held", "子·示例", "实测翻页", 1))
-        self.assertIn("插队", held["note"])
+        self.assertIn("优先接管", held["note"])
         self.assertEqual(held["acquiredAt"], 1797559200000)   # 2026-12-18 10:00 +08:00
         self.assertEqual((by["ld:1"]["paused"], by["ld:1"]["retryAfter"]), (True, 9))
         self.assertTrue(by["mumu:0"]["paused"])
@@ -112,7 +112,7 @@ class Snapshot(unittest.TestCase):
         out = view([device("mumu:0", running=False, note="没退干净")], tray())
         self.assertEqual((out["ok"], out["serviceOk"], out["devices"][0]["ownership"]["note"]), (True, True, "没退干净"))
         busy = view([device("mumu:0", note="没有回应")], tray({"device": "mumu:0", "state": "held", "update_preempting": True}))
-        self.assertIn("插队", busy["devices"][0]["ownership"]["note"])
+        self.assertIn("优先接管", busy["devices"][0]["ownership"]["note"])
 
     def test_devices_and_tasks_are_asked_at_the_same_time(self):
         class Slow(Backend, FakeScheduler):
@@ -256,7 +256,7 @@ class SchedulerClient(unittest.TestCase):
 
     def test_errors_are_the_console_wording_and_never_carry_the_token(self):
         (self.data / "api-token").write_text("secret", encoding="utf-8")
-        for status, reply, want in ((401, {}, "对不上口令"), (500, {"ok": False, "error": {"message": "账本坏了"}}, "账本坏了")):
+        for status, reply, want in ((401, {}, "口令不匹配"), (500, {"ok": False, "error": {"message": "账本坏了"}}, "账本坏了")):
             port, _ = self.serve(status, reply)
             with self.assertRaises(SchedulerError) as failure:
                 Scheduler(self.data, port).tasks()

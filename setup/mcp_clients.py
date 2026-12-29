@@ -69,7 +69,7 @@ def current(client, home):
         else:
             entry = json.loads(text).get("mcpServers", {}).get(NAME) if text.strip() else None
     except (OSError, ValueError, AttributeError) as error:
-        raise SetupError(f"{file} 读不懂：{error}") from None
+        raise SetupError(f"无法解析 {file}：{error}") from None
     return None if entry is None else [str(entry.get("command", "")), *map(str, entry.get("args") or [])]
 
 
@@ -115,9 +115,9 @@ def places_to_look(root):
         found += _registry_accounts(registry) if registry else []
     except Exception as error:      # 别人的模块，什么错都可能
         registry = None
-        missed.append(f"账号登记读不了（{error}）")
+        missed.append(f"无法读取账号登记（{error}）")
     if not registry:
-        missed.append("放在别处的其他账号（不知道目录在哪，逐个跑 mcp-clients.cmd register <客户端> --home <配置目录>，已经对的不会动）")
+        missed.append("其他位置的账号（未知目录，请逐个运行 mcp-clients.cmd register <客户端> --home <配置目录>；已正确的不会修改）")
     places = {}
     for client, home in found:
         if client not in CLIENTS:
@@ -126,7 +126,7 @@ def places_to_look(root):
         if home and same_path(home, user_home() / {"claude": ".claude", "codex": ".codex", "agy": ".gemini", "kimi": ".kimi-code"}[client]):
             home = None
         if home and not CLIENTS[client]["variable"]:
-            missed.append(f"{title({'client': client, 'home': home})}（它的配置放哪不清楚）")
+            missed.append(f"{title({'client': client, 'home': home})}（未知配置路径）")
             continue
         places.setdefault((client, os.path.normcase(str(home)) if home else None), (client, str(home) if home else None))
     return list(places.values()), list(dict.fromkeys(missed))
@@ -157,7 +157,7 @@ def _program(client):
 def _run(client, home, args):
     program = _program(client)
     if not program:
-        raise SetupError(f"没找到 {client} 命令")
+        raise SetupError(f"未找到 {client} 命令")
     may_write(program)
     may_write(config_file(client, home))
     env, variable = dict(os.environ), CLIENTS[client]["variable"]
@@ -171,7 +171,7 @@ def _run(client, home, args):
         done = subprocess.run([program, *args], capture_output=True, env=env, timeout=90, stdin=subprocess.DEVNULL,
                               creationflags=subprocess.CREATE_NO_WINDOW)
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise SetupError(f"{client} 命令没跑成：{error}") from None
+        raise SetupError(f"{client} 命令执行失败：{error}") from None
     return done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace").strip()
 
 
@@ -185,23 +185,23 @@ def register(root, client, home, say):
     rows = recorded(root)
     mine = next((r for r in rows if r["client"] == client and r.get("home") == row["home"]), None)
     if same_command(found, wanted):
-        say(f"{where}：已经登记着，指向也对" + ("" if mine else "。不是这里登记的，卸载时不会动它"))
+        say(f"{where}：已登记且指向正确" + ("" if mine else "（非本工具登记，卸载时保留）"))
         return True
     if found and not (mine and same_command(found, mine["command"])):
-        say(f"{where}：里面已经有一条别的 {NAME}（{found[0]}），没有动。要换成这个，先在那边删掉它再来")
+        say(f"{where}：已存在其他 {NAME} 登记（{found[0]}），未修改。如需替换，请先删除旧登记")
         return False
     if not info["add"] or not _program(client):
-        say(f"{where}：" + ("没有登记用的命令" if not info["add"] else f"没找到 {client} 命令")
-            + f"，把下面这段加进 {config_file(client, home)}：\n{snippet(client, root)}")
+        say(f"{where}：" + ("不支持命令行登记" if not info["add"] else f"未找到 {client} 命令")
+            + f"，请将以下内容加入 {config_file(client, home)}：\n{snippet(client, root)}")
         return False
     if found:       # 自己以前登记的，安装目录换过：先撤旧的，有的命令遇到同名不肯加
         _run(client, home, info["remove"])
     code, output = _run(client, home, info["add"](wanted))
     if not same_command(current(client, home), wanted):
-        say(f"{where}：没登记上（退出码 {code}）：{output[-300:]}")
+        say(f"{where}：登记失败（退出码 {code}）：{output[-300:]}")
         return False
     _save(root, [r for r in rows if r is not mine] + [row])
-    say(f"{where}：登记好了，重开窗口生效")
+    say(f"{where}：登记成功，重启窗口后生效")
     return True
 
 
@@ -217,18 +217,18 @@ def unregister(root, say, client=None, home=None):
         try:
             found = current(row["client"], row.get("home"))
             if found is None:
-                say(f"{where}：已经没有登记了")
+                say(f"{where}：已无登记")
                 continue
             if len(found) != len(row["command"]) or not same_command(found, row["command"]):
-                say(f"{where}：登记后来被改过，算你自己的，没有动")
+                say(f"{where}：登记内容已被修改，视为自定义配置，未移除")
                 continue
             code, output = _run(row["client"], row.get("home"), CLIENTS[row["client"]]["remove"])
             if current(row["client"], row.get("home")) is not None:
                 raise SetupError(f"退出码 {code}：{output[-200:]}")
-            say(f"{where}：撤掉了")
+            say(f"{where}：已移除")
         except SetupError as error:
             keep.append(row)
-            problems.append(f"{where} 里的 {NAME} 没撤掉（{error}）。在 {config_file(row['client'], row.get('home'))} 里删掉它")
+            problems.append(f"{where} 的 {NAME} 移除失败（{error}），请在 {config_file(row['client'], row.get('home'))} 中手动删除")
     if recorded(root):
         _save(root, keep)
     return problems

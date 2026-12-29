@@ -205,8 +205,8 @@ sealed class WebApi : IDisposable
             !string.Equals(host, $"localhost:{Port}", StringComparison.OrdinalIgnoreCase))
             return ("403 Forbidden", Error("只接受本机地址"));
         if (!CryptographicOperations.FixedTimeEquals(Encoding.Latin1.GetBytes(Single("Authorization") ?? ""), _authorization))
-            return ("401 Unauthorized", Error("令牌不对"));
-        if (request.Length != 3) return ("400 Bad Request", Error("请求看不懂"));
+            return ("401 Unauthorized", Error("令牌无效"));
+        if (request.Length != 3) return ("400 Bad Request", Error("请求格式无效"));
         if (request[0] != "GET") return ("405 Method Not Allowed", Error("只读接口"));
 
         switch (request[1].Split('?')[0])
@@ -222,7 +222,7 @@ sealed class WebApi : IDisposable
                     return ("500 Internal Server Error", Error("读取模拟器状态失败"));
                 }
             default:
-                return ("404 Not Found", Error("没有这个接口"));
+                return ("404 Not Found", Error("接口不存在"));
         }
     }
 
