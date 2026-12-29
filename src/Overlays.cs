@@ -196,7 +196,7 @@ sealed class OverlayRenderer
             string sub = Join($"{asker} 要用模拟器", d.Consent.Action);
             string rest = Join(sub, $"{snap.ConsentSeconds} 秒内不点就当没看见，它继续等");
             trayColor = ask;
-            var bar = new OccupancyBar(null, "申请中", $"{snap.ConsentSeconds} 秒后继续暂停", readerSuffix,
+            var bar = new OccupancyBar(null, "申请中", $"{snap.ConsentSeconds} 秒后继续等待", readerSuffix,
                 Headline: "AI 申请使用", Subline: Join(asker, d.Consent.Action),
                 Icon: BarIcon.Ask, Accent: ask);
             return new(true, ask, aAlpha, "AI 申请使用", rest, ask, askButtons, bar);
@@ -221,10 +221,10 @@ sealed class OverlayRenderer
             double t = now.TimeOfDay.TotalSeconds;
             byte alpha = (byte)(180 + 70 * Math.Sin(t * Math.PI * 2 * 1.1));
             string bold = "游戏更新等待接管";
-            string sub = $"等待 {fg?.Identity?.FormatWho() ?? "当前任务"} 释放";
-            string rest = $"{sub}（{left} 秒后强制接管）";
+            string sub = $"等待 {fg?.Identity?.FormatWho() ?? "当前任务"} 释放占用";
+            string rest = $"{sub}（{left} 秒后可强制接管）";
             trayColor = Theme.UpdateWarn;
-            var bar = new OccupancyBar(null, "抢占中", $"{left} 秒后强制接管", readerSuffix,
+            var bar = new OccupancyBar(null, "抢占中", $"{left} 秒后可强制接管", readerSuffix,
                 Headline: bold, Subline: sub,
                 Icon: BarIcon.Update, Accent: Theme.UpdateWarn);
             return new(true, Theme.UpdateWarn, alpha, bold, rest, Theme.UpdateWarn, buttons, bar);
@@ -273,7 +273,7 @@ sealed class OverlayRenderer
                     Headline: fg.Identity?.FormatWho() ?? fg.Label ?? "前台占用",
                     Subline: fg.IsExplicit && !string.IsNullOrEmpty(fg.Label) && fg.Label != fg.Identity?.FormatWho()
                         ? fg.Label
-                        : inactive ? "仍保留占用 · 可直接操作" : "前台占用中",
+                        : inactive ? "仍有占用 · 可直接操作" : "前台占用中",
                     Icon: BarIcon.Monitor, Accent: inactive ? IdleHolderAccent : null);
             return new(true, col, alpha, bold, rest, col, buttons, bar);
         }
