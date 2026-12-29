@@ -1906,10 +1906,10 @@ RunTest("接不了的设置：非本机、IPv6、上游端口、看不懂、被�
         ("ADB_SERVER_SOCKET", "tcp:192.0.2.10:5037", "不是本机"),
         ("ANDROID_ADB_SERVER_ADDRESS", "build-box", "不是本机"),
         ("ADB_SERVER_SOCKET", "tcp:[::1]:5038", "IPv6"),
-        ("ADB_SERVER_SOCKET", "localfilesystem:/x", "不受支持"),
-        ("ANDROID_ADB_SERVER_PORT", "abc", "端口无效"),
+        ("ADB_SERVER_SOCKET", "localfilesystem:/x", "认得"),
+        ("ANDROID_ADB_SERVER_PORT", "abc", "看不懂"),
         ("ANDROID_ADB_SERVER_PORT", upstream.Port.ToString(), "内部端口"),
-        ("ADB_SERVER_SOCKET", "tcp:localhost:" + web.Port, "其他程序占用"),
+        ("ADB_SERVER_SOCKET", "tcp:localhost:" + web.Port, "别的程序占着"),
     })
     {
         var env = new Dictionary<(string, EnvironmentVariableTarget), string> { [(name, EnvironmentVariableTarget.Process)] = value };
@@ -1928,7 +1928,7 @@ RunTest("接不了的设置：非本机、IPv6、上游端口、看不懂、被�
     var mgr2 = MakeMgr(new(), () => DateTime.Now, out _, out _);
     using var gw2 = PortGateway(mgr2, Ports(via, new[] { new ListenRow(0x0100007F, tunnel.Port, 4322) }, "ssh.exe"), GetFreeTcpPort(), upstream.Port);
     Assert(!tunnel.Stopped && !tunnel.Requests.Contains("host:kill"), "隧道那头的 adb 服务不能结束");
-    Assert(gw2.ExtraPorts.Length == 0 && gw2.Warnings.Count == 1 && gw2.Warnings[0].Contains("其他程序占用"), string.Join(";", gw2.Warnings));
+    Assert(gw2.ExtraPorts.Length == 0 && gw2.Warnings.Count == 1 && gw2.Warnings[0].Contains("别的程序占着"), string.Join(";", gw2.Warnings));
 });
 
 RunTest("adb 变量的取法：SOCKET 优先，三级都读，指向网关自己不提示", () =>
