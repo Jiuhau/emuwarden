@@ -45,12 +45,12 @@ def answers_mcp(root, seconds=30):
 
 def check_files(root, record):
     if not record.get("files"):
-        return BAD, "缺少安装记录，无法识别版本（2.0 及更早版本）", "请使用新版安装包重新安装"
+        return BAD, "缺少安装记录，无法识别版本（2.0 及更早版本未记录）", "请使用新版安装包重新安装"
     bad, extra = differences(root, record["files"])
     if bad:
-        return BAD, f"{len(bad)} 个文件缺失或被修改：{'、'.join(bad[:3])}", "使用同版本安装包重新安装以修复"
+        return BAD, f"{len(bad)} 个文件缺失或被修改：{'、'.join(bad[:3])}", "用同版本安装包重新安装，仅修复异常文件"
     if extra:
-        return NOTE, f"文件校验通过，另有 {len(extra)} 个额外文件：{'、'.join(extra[:3])}", ""
+        return NOTE, f"文件校验通过，另有 {len(extra)} 个文件：{'、'.join(extra[:3])}", ""
     return GOOD, f"版本 {record['version']}（提交 {record.get('commit', '')[:7] or '未知'}），{len(record['files'])} 个文件校验通过", ""
 
 
@@ -59,9 +59,9 @@ def check_running(root, record, status):
         others = [p.path for p in procs.processes() if p.name.lower() == EXE.lower() and p.path and not same_path(p.path, root / EXE)]
         return BAD, "管家未运行" + (f"，当前运行的是另一份：{others[0]}" if others else ""), f"打开 {root / EXE}"
     if not status.get("ok"):
-        return BAD, f"管家运行中，但无法获取状态：{status.get('error') or status.get('reason')}", "请从托盘退出后重新启动"
+        return BAD, f"管家运行中，但无法获取状态：{status.get('error') or status.get('reason')}", "在托盘菜单选「退出」，再启动管家"
     if record.get("version") and status.get("version") != record["version"]:
-        return BAD, f"运行中版本为 {status.get('version') or '较早'}，已安装版本为 {record['version']}", "请从托盘退出后重新启动"
+        return BAD, f"运行中版本为 {status.get('version') or '较早'}，已安装版本为 {record['version']}", "在托盘菜单选「退出」，再启动管家"
     return GOOD, "管家运行中，版本一致", ""
 
 
@@ -78,14 +78,14 @@ def check_gateway(status):
         return GOOD, f"网关已监听 adb 端口 {port}", ""
     if status.get("setup_hint"):
         return NOTE, "未找到模拟器，未接管 adb 端口", ""
-    return BAD, f"网关未监听 adb 端口 {port}：{status.get('gateway_error') or '原因不明'}", "关闭占用该端口的程序后重启管家"
+    return BAD, f"网关未监听 adb 端口 {port}：{status.get('gateway_error') or '原因不明'}", "若端口被占用，先关闭占用程序。排除故障后重启管家"
 
 
 def check_emulators(paths):
     found = [f"{name} {folder}" for name, folder in (("雷电", paths.ld_dir), ("MuMu", paths.mumu_dir)) if folder]
     if found:
         return GOOD, "已找到模拟器：" + "；".join(found), ""
-    return BAD, "未找到雷电或 MuMu", f"请安装模拟器；若安装在自定义位置，请在 {paths.data_dir / 'config.json'} 中填写目录"
+    return BAD, "未找到雷电或 MuMu", f"请安装模拟器。自定义安装目录请填入 {paths.data_dir / 'config.json'}（写法见配置说明），再重启管家"
 
 
 def check_python(root):
@@ -113,7 +113,7 @@ def check_registrations(root):
             bad.append(f"{where} 原先的登记已丢失")
     rest = "。未检查：" + "、".join(missed) if missed else ""
     if bad:
-        return BAD, "；".join(bad) + rest, "删除旧登记后运行 mcp-clients.cmd register <客户端>（自定义目录加 --home <配置目录>）"
+        return BAD, "；".join(bad) + rest, "在对应客户端删除旧登记后运行 mcp-clients.cmd register <客户端>（自定义目录加 --home <配置目录>）"
     if good:
         return GOOD, "登记在 " + "、".join(good) + "，指向正确" + rest, ""
     return NOTE, "已检查账号均未登记 MCP" + rest, "如需开关机、独占、读屏工具，运行 mcp-clients.cmd register <客户端>"
@@ -122,26 +122,26 @@ def check_registrations(root):
 def check_page(root, record, data_dir):
     from installing import legacy_pages
     if old := legacy_pages(data_dir):
-        return BAD, f"中控台存在旧版手动复制的页面：{old[0]}", f"运行 {root / EXE} console-plugin remove 后在中控台插件页安装"
+        return BAD, f"中控台存在旧版手动复制的页面：{old[0]}", f"运行 \"{root / EXE}\" console-plugin remove 后，在中控台「插件管理」页点击「刷新」，再用「从文件安装」选择安装包"
     if not console():
         return NOTE, "未安装中控台，或尚未写入位置信息", ""
     page = console_page()
     if page is None:
         return NOTE, "无法从中控台获取插件列表", ""
     if not page:
-        return NOTE, "中控台未安装模拟器页", "在中控台插件页选择「从文件安装」并选择安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>")
+        return NOTE, "中控台未安装模拟器页", "在中控台「插件管理」页点击「从文件安装」，选择安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>")
     if page.get("version") != record.get("version"):
-        return BAD, f"中控台页面版本（{page.get('version')}）与程序版本（{record.get('version') or '较早'}）不一致", "在中控台插件页安装同版本安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>")
+        return BAD, f"中控台页面版本（{page.get('version')}）与程序版本（{record.get('version') or '较早'}）不一致", "在中控台「插件管理」页用「从文件安装」选择同版本安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>")
     return GOOD, f"中控台页面版本一致（{page['version']}）", ""
 
 
 def check_autostart(root):
     exe = registered_exe()
     if not exe:
-        return NOTE, "未开启开机自启", "可在托盘右键菜单中勾选开启"
+        return NOTE, "未开启开机自启", "在托盘右键菜单勾选「开机自动启动」"
     if same_path(exe, root / EXE):
         return GOOD, "开机自启指向当前安装", ""
-    return BAD, f"开机自启指向其他位置：{exe}", "请在当前安装的托盘菜单中重新勾选"
+    return BAD, f"开机自启指向其他位置：{exe}", "启动当前版本，在托盘菜单勾选「开机自动启动」"
 
 
 def examine(root):
