@@ -113,6 +113,58 @@ NetworkStream OpenSync(TcpClient client, int gwPort)
     return ns;
 }
 
+RunTest("托盘确认：文案与默认取消", () =>
+{
+    var state = new DeviceState { DeviceKey = "ld:0", DisplayName = "雷电" };
+    var snapshot = new DeviceSnapshot { State = state };
+    void Check(bool shutdown, string expected)
+    {
+        var page = TrayApp.Confirmation(snapshot, shutdown);
+        string action = shutdown ? "关机" : "强制释放";
+        Assert(page.Heading == action && page.Buttons[0].Text == action, "动作");
+        Assert(page.AllowCancel && page.DefaultButton == page.Buttons[1] && page.DefaultButton.Text == "取消", "取消");
+        Assert(page.Text == "雷电 (ld:0)\n" + expected, page.Text);
+    }
+    Check(false, "将中断正在使用这台模拟器的任务。");
+    Check(true, "将关闭这台模拟器。");
+    state.Foreground = new ForegroundHolder { Label = "更新" };
+    snapshot.LiveReaders.Add(new ReaderActivity { Identity = MakeId(ActorKind.Script, "a", null, 1, "读屏") });
+    Check(false, "正在使用：更新、读屏\n将中断正在使用这台模拟器的任务。");
+    Check(true, "正在使用：更新、读屏\n将关闭这台模拟器。正在使用的任务将中断。");
+    state.HumanHold = true;
+    Check(false, "正在使用：你、更新、读屏\n将中断正在使用这台模拟器的任务。将同时解除持续接管。");
+    Check(true, "正在使用：你、更新、读屏\n将关闭这台模拟器。正在使用的任务将中断。");
+});
+
+RunTest("托盘确认：取消、确认、状态变化与设备消失", () =>
+{
+    foreach (bool shutdown in new[] { false, true })
+    {
+        var wins = new List<TargetResolver.EmuWindow> { MakeWin("ld", 0, "雷电", 11) };
+        var mgr = MakeMgr(wins, () => DateTime.Now, out var closed, out _);
+        const string key = "ld:0";
+        var state = mgr.SnapshotForUi().Single().State;
+        state.HumanHold = true;
+        TrayApp.ConfirmAndRun(mgr, key, shutdown, _ => false);
+        Assert(state.HumanHold && closed.Count == 0, "取消");
+        state.HumanHold = false;
+        TrayApp.ConfirmAndRun(mgr, key, shutdown, _ =>
+        {
+            state.HumanHold = true;
+            return true;
+        });
+        Assert(shutdown ? closed.Count == 1 : !state.HumanHold, "按最新状态执行");
+        closed.Clear();
+        state.HumanHold = true;
+        TrayApp.ConfirmAndRun(mgr, key, shutdown, _ =>
+        {
+            wins.Clear();
+            return true;
+        });
+        Assert(state.HumanHold && closed.Count == 0, "设备消失");
+    }
+});
+
 RunTest("分设备锁与计划任务的全局维护锁互斥", DeviceRangeLockChecks.Run);
 RunTest("重连 adb：手动开机、重启与管家开机就绪", UpstreamReconnectChecks.PowerEvents);
 RunTest("重连 adb：转发查表、重试和保留临时目标", UpstreamReconnectChecks.PreserveMappings);
