@@ -219,7 +219,7 @@ window.createEmulatorsView = function ({ esc, formatClock, formatFullTime, forma
       banners.push('<div class="alert-box visible warn" role="status"><span>已暂停全部模拟器操作。</span></div>');
     }
     if (d.schedulerOk === false && d.schedulerError) {
-      banners.push('<div class="alert-box visible warn" role="status"><span>无法获取后台任务（' + esc(d.schedulerError) + '），无法显示排队任务。</span></div>');
+      banners.push('<div class="alert-box visible warn" role="status"><span>无法显示排队任务（' + esc(d.schedulerError) + '）。</span></div>');
     }
 
     const filters = '<div class="emu-controls"><div class="role-pills" role="group" aria-label="筛选模拟器">' +
