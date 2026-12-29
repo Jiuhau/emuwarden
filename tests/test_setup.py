@@ -425,7 +425,7 @@ class Uninstalling(FakeManager):
         before = tree(self.root)
         removal = installing.Removal(self.root)
         plan = "\n".join(removal.plan())
-        for part in ("退出运行中的管家", "Codex", "开机自启"):
+        for part in ("退出运行中的管家", "Codex", "开机自动启动"):
             self.assertIn(part, plan)
         self.assertIn(str(data), "\n".join(removal.stays()))
         self.assertEqual(tree(self.root), before)
