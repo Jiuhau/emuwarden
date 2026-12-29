@@ -162,5 +162,6 @@ test('插件说明', () => {
   const manifest = JSON.parse(read('plugin.json'));
   assert.equal(manifest.id, 'emulators');
   assert.equal(manifest.apiVersion, 1);
+  assert.equal(manifest.pages[0].title, '模拟器');
   assert.ok(manifest.api.url.startsWith('http://127.0.0.1:'));
 });
