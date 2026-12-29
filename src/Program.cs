@@ -39,7 +39,7 @@ static class Program
         try { _ = AppPaths.Current; }
         catch (Exception e)
         {
-            MessageBox.Show("路径配置读不了，EmuWarden 没有启动：\n" + e.Message, "模拟器管家（EmuWarden）");
+            MessageBox.Show("路径配置读取失败，EmuWarden 未启动：\n" + e.Message, "模拟器管家（EmuWarden）");
             return;
         }
         using var mutex = new Mutex(true, AppPaths.Current.Scoped(@"Local\EmuWarden.SingleInstance"), out bool first);
@@ -158,7 +158,7 @@ static class Cli
         }
         catch (TimeoutException)
         {
-            Console.Out.WriteLine("EmuWarden 没在运行。请先启动 " + Environment.ProcessPath);
+            Console.Out.WriteLine("EmuWarden 未运行。请先启动 " + Environment.ProcessPath);
             return 3;
         }
     }

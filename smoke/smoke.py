@@ -238,7 +238,7 @@ def smoke(archive, part):
         elif part == "upgrade":
             # 再装同一版：只核对，不重启
             code, text = entry(package / "install.cmd", env)
-            check("同一版只核对不重装，也找得到装在哪", code == 0 and "已经装着" in text and tray.poll() is None, text[-2000:])
+            check("同一版只核对不重装，也找得到装在哪", code == 0 and "已安装" in text and tray.poll() is None, text[-2000:])
 
             def newer(app):
                 (app / "mcp/legacy_guard.py").rename(app / "mcp/renamed_guard.py")
@@ -270,7 +270,7 @@ def smoke(archive, part):
             deadline = time.monotonic() + 30
             while not (running() and listening(gateway)) and time.monotonic() < deadline:
                 time.sleep(0.3)
-            check("装坏了整体退回上一版并重新打开", code == 1 and "已经换回上一版" in text and version() == first and
+            check("装坏了整体退回上一版并重新打开", code == 1 and "已回滚至上一版本" in text and version() == first and
                   not (install / "mcp/new_file.py").exists() and running() not in (None, old_pid) and listening(gateway), text[-2000:])
             code, text = entry(install / "doctor.cmd", env, "--json")
             check("退回以后体检还是都好", healthy(text), text)

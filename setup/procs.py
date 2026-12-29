@@ -148,16 +148,16 @@ def free_python(root, say, seconds=5):
             break
         time.sleep(0.3)
     if others:
-        raise SetupError("有别的程序正在用这里的 Python，先关掉它们再来：\n"
+        raise SetupError("有其他程序正在使用内置 Python，请先关闭后重试：\n"
                          + "\n".join("  " + describe(p, rows) for p in others))
     if not servers:
         return
     owners = sorted({owner_of(p, rows) for p in servers})
     left = [p for p in servers if terminate(p)]
     if left:
-        raise SetupError("这几个 MCP 服务关不掉，先退出开着它们的 AI 客户端再来：\n"
+        raise SetupError("以下 MCP 服务无法关闭，请先退出对应 AI 客户端：\n"
                          + "\n".join("  " + describe(p, rows) for p in left))
-    say(f"{NEXT}关掉了 AI 客户端开着的 emuwarden 工具（{'、'.join(owners)}），在那边重新连接 MCP 或重开窗口才能再用")
+    say(f"{NEXT}已关闭 AI 客户端打开的 emuwarden 工具（{'、'.join(owners)}），请在客户端重新连接 MCP 或重启窗口")
 
 
 # ---------- 管家 ----------
@@ -183,11 +183,11 @@ def devices_in_use(root):
     if reply is None:
         return []
     if not reply.get("ok"):
-        raise SetupError(f"问不到管家的状态（{reply.get('error') or reply.get('reason')}），不知道有没有模拟器在用")
+        raise SetupError(f"无法获取管家状态（{reply.get('error') or reply.get('reason')}），无法确认是否有设备占用")
     busy = []
     for d in reply.get("devices", []):
         if d.get("state") == "human_hold":
-            busy.append(f"{d['device']}：你开着持续接管")
+            busy.append(f"{d['device']}：已开启持续接管")
         elif d.get("state") == "held":
             busy.append(f"{d['device']}：{d.get('owner') or '有人'} 在用")
         elif d.get("readers_count") or d.get("readers"):
@@ -197,7 +197,7 @@ def devices_in_use(root):
 
 def refuse_if_in_use(root, hint):
     if trays(root) and (busy := devices_in_use(root)):
-        raise SetupError("还有模拟器在用，没有动手：\n" + "\n".join("  " + line for line in busy) + "\n" + hint)
+        raise SetupError("有模拟器正在使用，未执行操作：\n" + "\n".join("  " + line for line in busy) + "\n" + hint)
 
 
 def stop_tray(root, force=False, seconds=10):
@@ -216,7 +216,7 @@ def stop_tray(root, force=False, seconds=10):
         for process in trays(root):
             terminate(process)
     if trays(root):
-        raise SetupError("管家没有退出。从托盘菜单点「退出」后再来")
+        raise SetupError("管家未能退出，请从托盘菜单点击「退出」后重试")
     return True
 
 
@@ -230,7 +230,7 @@ def start_tray(root):
 
 def wait_ready(root, version=None, seconds=60, absent=30):
     """等到控制面有应答、网关接上端口、版本对得上。返回状态；不行就说明卡在哪。连着 absent 秒没见到进程就不等了。"""
-    deadline, seen, why = time.monotonic() + seconds, time.monotonic(), "没有启动，或者起来就退出了"
+    deadline, seen, why = time.monotonic() + seconds, time.monotonic(), "未启动，或启动后立即退出"
     while time.monotonic() < deadline and time.monotonic() < seen + absent:
         if trays(root):
             seen = time.monotonic()
@@ -238,12 +238,12 @@ def wait_ready(root, version=None, seconds=60, absent=30):
         if reply and reply.get("ok"):
             # 一个模拟器都没装时网关不接管端口，控制面有应答就算装好
             if version and reply.get("version") != version:
-                why = f"应答的是版本 {reply.get('version')}"
+                why = f"当前响应版本为 {reply.get('version')}"
             elif not reply.get("gateway_port") or reply.get("setup_hint") or reply.get("gateway_listening"):
                 return reply
             else:
-                why = f"网关没接上端口 {reply['gateway_port']}：{reply.get('gateway_error') or '还没好'}"
+                why = f"网关未监听端口 {reply['gateway_port']}：{reply.get('gateway_error') or '尚未就绪'}"
         elif reply:
             why = reply.get("error") or reply.get("reason") or why
         time.sleep(0.4)
-    raise SetupError(f"管家没有准备好：{why}")
+    raise SetupError(f"管家未就绪：{why}")

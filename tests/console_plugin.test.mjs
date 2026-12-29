@@ -83,7 +83,7 @@ test('最近的拦截和绕过列在清单下面；没有就不显示这一块',
     { at: 4, kind: 'bypass', kindLabel: '绕过管家', device: '-', who: '丙', text: '端口 5099 上另有 adb 服务', repeat: 0 },
   ] });
   const block = html.slice(html.indexOf('最近的拦截和绕过')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  assert.match(block, /5 拦截 ld:0 乙 操作屏幕：甲 占用中 （又有 2 次） 4 绕过管家 丙 端口 5099 上另有 adb 服务/);
+  assert.match(block, /5 拦截 ld:0 乙 操作屏幕：甲 占用中 （重复 2 次） 4 绕过管家 丙 端口 5099 上另有 adb 服务/);
 });
 
 test('页面被「没启动」盖住时不改顶栏', async () => {
@@ -113,9 +113,9 @@ async function card(name) {
 }
 
 const heldRows = (who, what) => ({
-  '被谁占着': who,
-  '正在做什么': `${what} · 最近操作：操作屏幕（${LAST}）`,
-  '占了多久': `已占 89分钟（始于 ${SINCE}）`,
+  '占用者': who,
+  '当前操作': `${what} · 最近操作：操作屏幕（${LAST}）`,
+  '占用时长': `已占 89分钟（始于 ${SINCE}）`,
 });
 
 for (const [name, title, who, what] of [
@@ -124,8 +124,8 @@ for (const [name, title, who, what] of [
   ['implicit_session', '隐式占用：改过名的会话', 'Claude「改登录页」', 'Claude「改登录页」'],
   ['implicit_client', '隐式占用：只知道客户端', 'Codex（demo）', 'Codex（demo）'],
   ['implicit_window', '隐式占用：面板里的会话', '窗口「示例主窗」', 'Claude「示例主窗」'],
-  ['unknown_gateway', '网关认不出发起方', '别的程序', '未知调用方'],
-  ['unknown_process', '进程归类认不出', '别的程序', '来源不明（demo）'],
+  ['unknown_gateway', '网关认不出发起方', '其他程序', '未知调用方'],
+  ['unknown_process', '进程归类认不出', '其他程序', '来源不明（demo）'],
 ]) {
   test('页面文字：' + title, async () => {
     const got = await card(name);
@@ -146,8 +146,8 @@ test('页面文字：全局暂停，占着和没记录的设备都写出来', as
     const got = await card(name);
     assert.deepEqual(got.pills, ['已开机', '全部暂停']);
     assert.deepEqual(got.rows, rows);
-    assert.deepEqual(got.notes, ['暂停： 模拟器操作全部暂停了']);
-    assert.match(got.page, /模拟器操作全部暂停了，AI 现在点不了模拟器。/);
+    assert.deepEqual(got.notes, ['暂停： 已暂停全部模拟器操作']);
+    assert.match(got.page, /已暂停全部模拟器操作，AI 无法操作。/);
   }
 });
 

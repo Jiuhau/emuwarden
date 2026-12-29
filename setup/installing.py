@@ -34,7 +34,7 @@ def only_one():
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError:
-            raise SetupError("另一个安装或卸载正在进行，等它结束再来") from None
+            raise SetupError("已有安装或卸载任务正在运行，请稍后重试") from None
         try:
             yield
         finally:
@@ -60,9 +60,9 @@ def move(source, target, root, seconds=8):
                 rows = procs.processes()
                 servers, others = procs.holders(root, rows)
                 who = [procs.describe(p, rows) for p in (*servers, *others, *procs.trays(root))]
-                raise SetupError(f"{source} 被占着，换不了。" + (
-                    "占着它的是：\n" + "\n".join("  " + w for w in who) if who else
-                    "没认出是谁：看看有没有终端或资源管理器窗口开在这个文件夹里，关掉再来")) from error
+                raise SetupError(f"{source} 正被占用，无法替换。" + (
+                    "占用进程：\n" + "\n".join("  " + w for w in who) if who else
+                    "未识别到占用进程：请检查是否有终端或资源管理器窗口打开了该目录")) from error
         time.sleep(0.3)
 
 
@@ -77,8 +77,8 @@ def unfinished(root):
     journal = read_json(file) or {}
     names, had = journal.get("names"), journal.get("had")
     if not (isinstance(names, list) and isinstance(had, list) and all(isinstance(n, str) for n in names + had)):
-        raise SetupError(f"上次安装断在一半，记着换到哪一步的文件坏了：{file}\n没有动任何文件。上一版换下来的都在 {file.parent}："
-                         f"退出管家，把里面除了 {JOURNAL} 的东西挪回 {root}，盖掉同名的，再删掉 {OLD}，重新来一次")
+        raise SetupError(f"上次安装未完成，且回滚记录已损坏：{file}\n未修改任何文件。上一版备份位于 {file.parent}："
+                         f"请退出管家，将除 {JOURNAL} 外的文件移回 {root} 并覆盖同名文件，删除 {OLD} 后重新安装。")
     return journal
 
 
@@ -126,9 +126,9 @@ def recover(root, force, hint):
     try:
         undo(root)
     except BaseException:
-        say("还没换回原来那一版，管家先停着。处理好以后重跑一次，会接着换")
+        say("尚未完成回滚，管家保持停止。处理完成后重新运行即可继续回滚。")
         raise
-    say("上次没装完，已经先换回原来那一版")
+    say("上次安装未完成，已回滚至上一版本")
     return stopped
 
 
@@ -151,7 +151,7 @@ def copy_in(package, names, target):
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(package.app / rel, to)
             if file_hash(to) != digest:
-                raise SetupError(f"安装包里的 {rel} 和清单对不上，包坏了。重新下载、解压再来")
+                raise SetupError(f"安装包内 {rel} 与清单校验不符，请重新下载并解压")
 
 
 def try_python(python, modules):
@@ -159,7 +159,7 @@ def try_python(python, modules):
     done = subprocess.run([str(python), "-I", "-c", "import sys; sys.path.insert(0,sys.argv[1]); import server,lease_pipe,devices",
                            str(modules)], capture_output=True, timeout=180, creationflags=procs.NO_WINDOW, stdin=subprocess.DEVNULL)
     if done.returncode:
-        raise SetupError("包里的 Python 载入不了 MCP 服务：" + done.stderr.decode("utf-8", "replace").strip()[-600:])
+        raise SetupError("内置 Python 无法加载 MCP 服务：" + done.stderr.decode("utf-8", "replace").strip()[-600:])
 
 
 def note_location(root, version, commit):
@@ -168,7 +168,7 @@ def note_location(root, version, commit):
 
 
 # ---------- 安装 ----------
-FORCE_HINT = "等它们释放后再来，或加 --force 强行替换（对方会断一下；带的 Python 变了的话，用 acquire 占着的约 45 秒后会丢）"
+FORCE_HINT = "请等待释放后重试，或加 --force 强制替换（正在使用的连接会短暂中断；若内置 Python 变更，通过 acquire 持有的占用约 45 秒后失效）"
 
 
 def install(package, root=None, paths_file=None, force=False, start=True, page_folder=None):
@@ -178,7 +178,7 @@ def install(package, root=None, paths_file=None, force=False, start=True, page_f
         try:
             emuwarden_paths.read_paths(paths_file)
         except (OSError, ValueError, emuwarden_paths.IsolationError) as error:
-            raise SetupError(f"路径配置 {paths_file} 不能用：{error}") from None
+            raise SetupError(f"路径配置 {paths_file} 无效：{error}") from None
         if same_path(paths_file, root / "paths.json"):
             paths_file = None
     if not paths_file:
@@ -193,16 +193,16 @@ def install(package, root=None, paths_file=None, force=False, start=True, page_f
             changed = [top for top in package.tops if any(differences(root, package.files, top))]
             stale = sorted({n.split("/")[0] for n in record.get("files", {})} - set(package.tops))
             if not changed and not stale and not paths_file and record.get("version") == package.version:
-                say(f"已经装着 {package.version}，文件都对得上：{root}")
+                say(f"已安装 {package.version}，文件校验通过：{root}")
                 _launch(root, package.version, start)
             else:
                 _replace(package, root, changed, stale, paths_file, force, start)
         except BaseException:
             if stopped and os.path.lexists(root / OLD / JOURNAL):
-                say(f"新旧两版的文件还混着，管家先停着，不要手动打开 {EXE}。按上面说的处理好，再跑一次 install.cmd，会先换回原来那一版")
+                say(f"新旧版本文件尚未回滚完成，管家保持停止，请勿手动打开 {EXE}。处理完成后重新运行 install.cmd 将自动回滚。")
             elif stopped and (root / EXE).is_file() and not procs.trays(root):
                 procs.start_tray(root)
-                say("原来那一版已经重新打开")
+                say("已重新启动上一版本")
             raise
         note_location(root, package.version, package.commit)
         if page_folder:
@@ -215,7 +215,7 @@ def _launch(root, version, start):
     if start and not procs.trays(root):
         procs.start_tray(root)
         procs.wait_ready(root, version)
-        say("管家已经打开")
+        say("管家已启动")
 
 
 def _replace(package, root, changed, stale, paths_file, force, start):
@@ -230,9 +230,9 @@ def _replace(package, root, changed, stale, paths_file, force, start):
         write_json(fresh / RECORD, {"version": package.version, "commit": package.commit,
                                     "installedAt": time.strftime("%Y-%m-%d %H:%M:%S"), "files": package.files})
         if force:
-            say("[!] 没查有没有人在用：换文件期间别人占着的设备会断一下，占用登记靠状态文件恢复")
+            say("[!] 已跳过占用检查：替换期间设备连接会短暂中断，占用状态将从状态文件恢复")
             if "python-env" in changed:
-                say("[!] 这次带的 Python 变了，AI 客户端开着的 emuwarden 工具会被关掉：用 acquire 占着的，约 45 秒后就放开了，要重新领")
+                say("[!] 内置 Python 已变更，将关闭 AI 客户端打开的 emuwarden 工具；通过 acquire 持有的占用约 45 秒后失效，需重新申请")
         else:
             procs.refuse_if_in_use(root, FORCE_HINT)
         was_running = False
@@ -253,24 +253,24 @@ def _replace(package, root, changed, stale, paths_file, force, start):
     try:
         remove(root / OLD)
     except OSError:
-        say(f"上一版的文件还占着，没删完：{root / OLD}（下次安装时会接着删）")
-    say(f"模拟器管家 {package.version} 装好了：{root}" + ("" if start else f"（没有启动，运行 {root / EXE} 打开）"))
+        say(f"上一版本文件仍被占用，未能完全删除：{root / OLD}（下次安装时继续清理）")
+    say(f"模拟器管家 {package.version} 安装完成：{root}" + ("" if start else f"（未启动，请运行 {root / EXE}）"))
     if start and (hint := (procs.ask(root, {"op": "status"}) or {}).get("setup_hint")):
         say(NEXT + hint)
 
 
 def _go_back(root, was_running, error):
-    say(f"没装成：{error}")
+    say(f"安装失败：{error}")
     try:
         procs.stop_tray(root, force=True)
         undone = undo(root)
-        say("已经换回上一版" if undone else "原来的文件没动过")
+        say("已回滚至上一版本" if undone else "原文件未改动")
     except (OSError, SetupError) as second:
-        say(f"换回上一版时又出错：{second}。旧文件都在 {root / OLD}，处理好后重跑一次安装会接着换回")
+        say(f"回滚失败：{second}。旧文件位于 {root / OLD}，处理完成后重新运行安装即可继续回滚")
         return
     if was_running and (root / EXE).is_file():
         procs.start_tray(root)
-        say("上一版已经重新打开")
+        say("已重新启动上一版本")
 
 
 # ---------- 中控台里的那一页 ----------
@@ -279,21 +279,21 @@ def link_page(root, folder):
     done = subprocess.run([program(root), "console-plugin", "link", "--dir", str(folder)], capture_output=True, timeout=60,
                           creationflags=procs.NO_WINDOW, stdin=subprocess.DEVNULL)
     if done.returncode:
-        raise SetupError("中控台的页面没接上：" + done.stdout.decode("utf-8", "replace").strip()[-300:])
+        raise SetupError("中控台页面关联失败：" + done.stdout.decode("utf-8", "replace").strip()[-300:])
 
 
 def what_next(root, version, from_console):
     """装完还要用户接着做的事，一行一件。"""
     if old := legacy_pages(paths_of(root).data_dir):
-        say(f"{NEXT}中控台里还有以前拷进去的旧页面（{old[0]}）。先运行 \"{root / EXE}\" console-plugin remove 清掉，再在中控台的插件页装这个安装包")
+        say(f"{NEXT}中控台存在旧版手动复制的页面（{old[0]}）。请先运行 \"{root / EXE}\" console-plugin remove，再从中控台插件页安装。")
     elif not from_console and console():
         page = console_page()
         if page is not None and page.get("version") != version:
-            say(NEXT + (f"中控台里的页面还是 {page['version']} 版，" if page else "要在中控台里看模拟器，")
-                + "在中控台的插件页选「从文件安装」，选这个安装包；或运行 " + console_line("plugin", "install", "<安装包 zip>"))
+            say(NEXT + (f"中控台页面仍为 {page['version']} 版，" if page else "如需在中控台查看模拟器，")
+                + "请在中控台插件页选择「从文件安装」并选择该安装包，或运行 " + console_line("plugin", "install", "<安装包 zip>"))
     if not mcp_clients.anywhere(root):
-        say(f"{NEXT}要让 AI 用开关机、独占、读屏这几个工具，把 MCP 登记给它：运行 \"{root / 'mcp-clients.cmd'}\" register claude"
-            "（或 codex、agy、kimi）。只用 adb 的不用登记")
+        say(f"{NEXT}如需让 AI 使用开关机、独占、读屏工具，请登记 MCP：运行 \"{root / 'mcp-clients.cmd'}\" register claude"
+            "（或 codex、agy、kimi）。仅使用 adb 无需登记。")
 
 
 # ---------- 卸载 ----------
@@ -316,7 +316,7 @@ class Removal:
     def __init__(self, root, remove_data=False):
         self.root = Path(root)
         if not installed(self.root):
-            raise SetupError(f"{self.root} 里没有 {EXE}，什么都没删。用 --root 指定安装目录")
+            raise SetupError(f"{self.root} 中未找到 {EXE}，未执行删除。请用 --root 指定安装目录")
         self.remove_data = remove_data
         paths = paths_of(self.root)
         self.data_dir, self.cache_dir, self.lock_file = paths.data_dir, paths.cache_dir, paths.lock_file
@@ -338,35 +338,35 @@ class Removal:
 
     def plan(self):
         if self.halfway:
-            yield "上次卸载断在一半，接着卸完"
-        yield f"删掉 {self.root} 里的 {'、'.join(self.names + [GONE] * self.halfway)}"
+            yield "上次卸载未完成，将继续卸载"
+        yield f"删除 {self.root} 中的 {'、'.join(self.names + [GONE] * self.halfway)}"
         if self.running:
-            yield "退出正在跑的管家（adb 端口放开，开着的模拟器不关）"
+            yield "退出运行中的管家（释放 adb 端口，不关闭运行中的模拟器）"
         if self.servers:
-            yield f"关掉 AI 客户端开着的 {len(self.servers)} 个 emuwarden 工具进程"
+            yield f"关闭 AI 客户端打开的 {len(self.servers)} 个 emuwarden 工具进程"
         for row in self.clients:
-            yield f"撤掉登记在 {mcp_clients.title(row)} 里的 MCP"
+            yield f"移除 {mcp_clients.title(row)} 中的 MCP 登记"
         if self.autostart:
-            yield "撤掉开机自启"
+            yield "移除开机自启"
         for folder in self.pages:
-            yield f"删掉以前拷进中控台的旧页面 {folder}"
+            yield f"删除旧版手动复制的中控台页面 {folder}"
         if self.remove_data:
-            yield f"删掉 {self.data_dir} 里的日志、记录和设置（{len(self.data)} 项）" + (
-                "，还有 paths.json" if (self.root / "paths.json").is_file() else "")
+            yield f"删除 {self.data_dir} 中的日志、记录和设置（{len(self.data)} 项）" + (
+                "，以及 paths.json" if (self.root / "paths.json").is_file() else "")
 
     def stays(self):
         if not self.remove_data:
             if self.data_dir.is_dir():
-                yield f"日志、记录和设置：{self.data_dir}（要一起删加 --remove-data）"
+                yield f"日志、记录和设置：{self.data_dir}（一并删除请加 --remove-data）"
             if (self.root / "paths.json").is_file():
-                yield f"你的路径配置：{self.root / 'paths.json'}（重装到同一个目录会接着用）"
+                yield f"路径配置：{self.root / 'paths.json'}（重装至同目录时继续使用）"
         if self.lock_file.exists():
-            yield f"和你的更新脚本共用的设备锁：{self.lock_file}"
+            yield f"与更新脚本共用的设备锁：{self.lock_file}"
         if not same_path(self.cache_dir, self.data_dir / "cache") and self.cache_dir.is_dir():
-            yield f"你自己指定的缓存目录：{self.cache_dir}"
-        yield "你手工写进各家 AI 的 emuwarden 登记，要自己删"
+            yield f"自定义缓存目录：{self.cache_dir}"
+        yield "手动写入 AI 客户端的 emuwarden 登记需自行删除"
         if console() and (page := console_page()) and page.get("canRemove"):
-            yield "中控台里的模拟器页：在中控台的插件页卸载，或运行 " + console_line("plugin", "remove", PAGE_ID)
+            yield "中控台模拟器页：请在中控台插件页卸载，或运行 " + console_line("plugin", "remove", PAGE_ID)
 
     def carry_out(self, force=False):
         with only_one():
@@ -377,13 +377,13 @@ class Removal:
             except OSError:
                 pass
         if problems:
-            raise SetupError("程序删掉了，下面这些要自己处理：\n" + "\n".join("  " + p for p in problems))
+            raise SetupError("程序已删除，以下项目需手动处理：\n" + "\n".join("  " + p for p in problems))
 
     def _carry_out(self, force):
         for place in (self.root, *([self.data_dir] if self.remove_data else []), *self.pages):
             may_write(place)
         root, gone = self.root, self.root / GONE
-        hint = "等它们释放后再卸载，或加 --force"
+        hint = "请等待释放后再卸载，或加 --force"
         recover(root, force, hint)
         self.names = self._names()      # 换回去以后才是要删的那一版
         if not force:
@@ -403,7 +403,7 @@ class Removal:
                 moved.append(name)
         except BaseException:
             if self.halfway:        # 上次已经删掉一部分，还原不了了
-                say("这次也没卸完，程序已经用不了。处理好以后再卸一次，会接着来")
+                say("卸载仍未完成，程序已无法使用。处理完成后重新运行卸载即可继续")
                 raise
             for name in reversed(moved):
                 move(gone / name, root / name, root)
@@ -413,7 +413,7 @@ class Removal:
                 pass
             if self.running:
                 procs.start_tray(root)
-            say("没卸成，程序还是原样")
+            say("卸载失败，程序未改动")
             raise
         problems = mcp_clients.unregister(root, say)
         if self.autostart:

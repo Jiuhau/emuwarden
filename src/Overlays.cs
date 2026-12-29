@@ -174,7 +174,7 @@ sealed class OverlayRenderer
         {
             string rest = Join("AI 已锁定暂停", readerSuffix);
             var bar = new OccupancyBar(null, "接管中", "已锁定", readerSuffix,
-                Headline: "你已持续接管", Subline: "AI 已锁定暂停",
+                Headline: "已开启持续接管", Subline: "AI 已暂停操作",
                 Icon: BarIcon.Hand, Accent: HumanAccent);
             return new(true, Theme.Of(ActorKind.Human), 215, "你已持续接管", rest, Theme.Of(ActorKind.Human), buttons, bar);
         }
@@ -196,8 +196,8 @@ sealed class OverlayRenderer
             string sub = Join($"{asker} 要用模拟器", d.Consent.Action);
             string rest = Join(sub, $"{snap.ConsentSeconds} 秒内不点就当没看见，它继续等");
             trayColor = ask;
-            var bar = new OccupancyBar(null, "申请中", $"{snap.ConsentSeconds} 秒后继续等", readerSuffix,
-                Headline: "AI 申请使用", Subline: sub,
+            var bar = new OccupancyBar(null, "申请中", $"{snap.ConsentSeconds} 秒后继续暂停", readerSuffix,
+                Headline: "AI 申请使用", Subline: Join(asker, d.Consent.Action),
                 Icon: BarIcon.Ask, Accent: ask);
             return new(true, ask, aAlpha, "AI 申请使用", rest, ask, askButtons, bar);
         }
@@ -205,9 +205,9 @@ sealed class OverlayRenderer
         // 2. 人工画面内点击 30 秒临时暂停
         if (snap.HumanPauseSeconds > 0)
         {
-            string who = fg != null ? $"已暂停 {fg.Identity?.FormatWho()}" : "检测到你在画面内操作";
+            string who = fg != null ? $"已暂停 {fg.Identity?.FormatWho()}" : "检测到画面内操作";
             string rest = Join(who, $"{snap.HumanPauseSeconds} 秒后自动恢复", readerSuffix);
-            var bar = new OccupancyBar(null, "人工中", $"{snap.HumanPauseSeconds} 秒后恢复", readerSuffix,
+            var bar = new OccupancyBar(null, "暂停中", $"{snap.HumanPauseSeconds} 秒后恢复", readerSuffix,
                 Headline: "人工操作中", Subline: who,
                 Icon: BarIcon.Hand, Accent: HumanAccent);
             return new(true, Theme.Of(ActorKind.Human), 205, "人工操作中", rest, Theme.Of(ActorKind.Human), buttons, bar);
@@ -221,10 +221,10 @@ sealed class OverlayRenderer
             double t = now.TimeOfDay.TotalSeconds;
             byte alpha = (byte)(180 + 70 * Math.Sin(t * Math.PI * 2 * 1.1));
             string bold = "游戏更新等待接管";
-            string sub = $"让 {fg?.Identity?.FormatWho() ?? "当前任务"} 让行";
-            string rest = $"{sub}（{left} 秒后强抢）";
+            string sub = $"等待 {fg?.Identity?.FormatWho() ?? "当前任务"} 释放";
+            string rest = $"{sub}（{left} 秒后强制接管）";
             trayColor = Theme.UpdateWarn;
-            var bar = new OccupancyBar(null, "抢占中", $"{left} 秒后强抢", readerSuffix,
+            var bar = new OccupancyBar(null, "抢占中", $"{left} 秒后强制接管", readerSuffix,
                 Headline: bold, Subline: sub,
                 Icon: BarIcon.Update, Accent: Theme.UpdateWarn);
             return new(true, Theme.UpdateWarn, alpha, bold, rest, Theme.UpdateWarn, buttons, bar);
@@ -263,7 +263,7 @@ sealed class OverlayRenderer
             }
             double idle = (now - last).TotalSeconds;
             bool inactive = !activeNow && !snap.DesktopTool && idle >= IdleHolderLabelSeconds;
-            string barState = inactive ? "闲着" : "占用中";
+            string barState = inactive ? "闲置中" : "占用中";
             string barAction = (action ?? "使用中") + (activeNow ? "" : $"（{Ago(idle)}）");
             string barDetail = inactive ? Join("可直接操作", readerSuffix) : readerSuffix;
             var bar = task != null
@@ -273,7 +273,7 @@ sealed class OverlayRenderer
                     Headline: fg.Identity?.FormatWho() ?? fg.Label ?? "前台占用",
                     Subline: fg.IsExplicit && !string.IsNullOrEmpty(fg.Label) && fg.Label != fg.Identity?.FormatWho()
                         ? fg.Label
-                        : inactive ? "占用登记还在 · 可直接操作" : "前台占用中",
+                        : inactive ? "仍保留占用 · 可直接操作" : "前台占用中",
                     Icon: BarIcon.Monitor, Accent: inactive ? IdleHolderAccent : null);
             return new(true, col, alpha, bold, rest, col, buttons, bar);
         }
@@ -307,7 +307,7 @@ sealed class OverlayRenderer
         {
             int left = Math.Max(1, (int)Math.Ceiling((dl - now).TotalSeconds));
             var bar = new OccupancyBar(null, "将关机", $"{left} 秒后关机", "",
-                Headline: "空闲无人使用", Subline: "无操作或后台任务活动",
+                Headline: "空闲自动关机", Subline: "无操作及后台活动",
                 Icon: BarIcon.Timer, Accent: CountdownAccent);
             return new(true, Theme.AutoClose, 160, "空闲无人使用", $"{left} 秒后自动关模拟器", Theme.AutoClose, buttons, bar);
         }
@@ -315,7 +315,7 @@ sealed class OverlayRenderer
         if (snap.DesktopTool)
         {
             var desktopBar = new OccupancyBar(null, "空闲", desktop, "",
-                Headline: desktop, Subline: "只记录，不拦 AI",
+                Headline: desktop, Subline: "仅记录，不拦截 AI",
                 Icon: BarIcon.Monitor, Accent: IdleAccent);
             return new(false, Theme.IdleCapsule, 0, desktop, "只记录，不拦 AI", Theme.IdleCapsule, buttons, desktopBar);
         }

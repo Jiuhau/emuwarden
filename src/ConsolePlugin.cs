@@ -174,7 +174,7 @@ static class ConsolePlugin
         string action = args.Length > 1 ? args[1] : null, dir = null;
         if (action == "install")
         {
-            output.WriteLine("页面改由中控台来装：在中控台的插件页选「从文件安装」，选模拟器管家的安装包。");
+            output.WriteLine("请在中控台插件页选择「从文件安装」，并选择模拟器管家安装包。");
             return 2;
         }
         bool bad = action is not ("remove" or "link");
@@ -185,7 +185,7 @@ static class ConsolePlugin
         }
         if (bad || action == "link" && dir == null)
         {
-            output.WriteLine("用法：EmuWarden.exe console-plugin remove [--dir <中控台插件目录>]（清掉旧版本自己拷进去的页面）");
+            output.WriteLine("用法：EmuWarden.exe console-plugin remove [--dir <中控台插件目录>]（清理旧版本手动复制的页面）");
             return 2;
         }
         try

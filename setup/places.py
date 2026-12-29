@@ -81,7 +81,7 @@ def write_json(path, value):
 
 def local_app_data():
     if not sandbox() and not os.environ.get("LOCALAPPDATA"):
-        raise SetupError("环境变量 LOCALAPPDATA 是空的，不知道该写到哪")
+        raise SetupError("环境变量 LOCALAPPDATA 为空，无法确定写入位置")
     return Path(emuwarden_paths.local_app_data())
 
 
@@ -147,7 +147,7 @@ def find_root(given=None, write=False):
     for exe in (registered_exe(), *(p.path for p in processes() if p.name.lower() == EXE.lower())):
         if exe and Path(exe).name.lower() == EXE.lower() and installed(Path(exe).parent) and (not sandbox() or is_under(exe, sandbox())):
             if write and not same_path(Path(exe).parent, default):
-                raise SetupError(f"看起来装在 {Path(exe).parent}，但没有安装记录，不能确定。确认就是它的话，加上：\n  --root \"{Path(exe).parent}\"")
+                raise SetupError(f"检测到 {Path(exe).parent}，但缺少安装记录。如确认是目标目录，请附加：\n  --root \"{Path(exe).parent}\"")
             return Path(exe).parent
     return default
 
@@ -159,7 +159,7 @@ def paths_of(root):
     try:
         return emuwarden_paths.Paths(root, env=env)
     except (OSError, ValueError, emuwarden_paths.IsolationError) as error:
-        raise SetupError(f"路径配置 {Path(root) / 'paths.json'} 读不懂：{error}。改好它再来") from None
+        raise SetupError(f"无法解析路径配置 {Path(root) / 'paths.json'}：{error}") from None
 
 
 def program(root):
@@ -256,7 +256,7 @@ class Package:
         self.app = self.root / "app"
         manifest = read_json(self.root / MANIFEST)
         if not manifest or not isinstance(manifest.get("files"), dict) or not self.app.is_dir():
-            raise SetupError(f"{self.root} 不是模拟器管家的安装包，或者没解压完整。重新解压再来")
+            raise SetupError(f"{self.root} 不是有效的模拟器管家安装包，或未完整解压")
         self.manifest = manifest
         self.version, self.commit = manifest["version"], manifest.get("commit", "")
         self.files = {k[4:]: v for k, v in manifest["files"].items() if k.startswith("app/")}

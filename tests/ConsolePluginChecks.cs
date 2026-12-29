@@ -161,7 +161,7 @@ static class ConsolePluginChecks
             foreach (var (json, reason) in new[]
             {
                 (Read(() => new { }, TimeSpan.FromSeconds(1), cmd, "/c", "ping -n 20 127.0.0.1 >nul"), "超时"),
-                (Read(() => new { }, TimeSpan.FromSeconds(10), cmd, "/c", "echo oops"), "没有返回可读结果"),
+                (Read(() => new { }, TimeSpan.FromSeconds(10), cmd, "/c", "echo oops"), "返回内容无效"),
                 (Read(() => new { }, TimeSpan.FromSeconds(10), "Z:\\没有\\python.exe"), "启动 EmuWarden 读取程序失败"),
                 (Read(() => throw new Exception("状态坏了"), TimeSpan.FromSeconds(10), cmd, "/c", "more"), "状态坏了"),
                 (ConsoleView.Installed(Temp(root, "empty"), () => new { })(CancellationToken.None).Result, "找不到 EmuWarden 的读取程序"),

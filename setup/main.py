@@ -36,14 +36,14 @@ def from_console():
 def installed_root(given):
     root = find_root(given, write=True)
     if not (root / EXE).is_file():
-        raise SetupError(f"上次安装或卸载断在一半（{root}）。解压安装包，再跑一次 install.cmd，或用包里的 uninstall.cmd 卸完" if installed(root) else f"没装模拟器管家（找过 {root}）")
+        raise SetupError(f"上次安装或卸载未完成（{root}）。请重新运行安装包里的 install.cmd，或运行 uninstall.cmd 完成卸载" if installed(root) else f"未安装模拟器管家（已检查 {root}）")
     return root
 
 
 def install(options):
     package = Package.around_me()
     if not package:
-        raise SetupError("这里不是安装包。解压安装包，运行里面的 install.cmd")
+        raise SetupError("当前目录不是安装包。请解压后运行其中的 install.cmd")
     page = os.environ.get("AGENT_CONSOLE_PLUGIN_DIR") if from_console() else None
     installing.install(package, options.root, options.paths, options.force, not options.no_start, page)
 
@@ -52,19 +52,19 @@ def uninstall(options):
     action = from_console()
     root = find_root(options.root, write=True)
     if action and not installed(root):
-        say("程序早就不在了，没有要撤的")
+        say("程序已不存在，无需卸载")
         return 0
     removal = installing.Removal(root, options.remove_data or action and os.environ.get("AGENT_CONSOLE_KEEP_DATA") == "0")
-    say("要撤掉的：" if not options.yes else "正在撤掉：")
+    say("将移除以下内容：" if not options.yes else "正在移除：")
     for line in removal.plan():
         say("  " + line)
     for line in removal.stays():
         say(LEFT + line)
     if not options.yes:
-        say("\n现在什么都没动。确定要卸，加 --yes 再跑一次。")
+        say("\n未执行任何修改。确认卸载请附加 --yes 重新运行。")
         return 0
     removal.carry_out(options.force)
-    say(f"\n卸掉了 {root}。下一次运行 adb，它会自己起一个普通的 adb 服务。")
+    say(f"\n已卸载 {root}。下次运行 adb 时将自动启动普通 adb 服务。")
 
 
 def check(options):
@@ -76,8 +76,8 @@ def check(options):
         for row in result["checks"]:
             say(f"{doctor.MARK[row['state']]} {row['text']}")
             if row["fix"]:
-                say(f"    怎么办：{row['fix']}")
-        say("都好。" if result["ok"] else "有要处理的，见上面标着「要处理」的几项。")
+                say(f"    处理：{row['fix']}")
+        say("全部正常。" if result["ok"] else "存在待处理项，见上方 [要处理]。")
     return 0 if result["ok"] else 1
 
 
@@ -88,7 +88,7 @@ def clients(options):
             say(mcp_clients.title(row))
         return 0
     if not options.client:
-        raise SetupError("写明是哪一家：" + "、".join(mcp_clients.CLIENTS))
+        raise SetupError("请指定客户端：" + "、".join(mcp_clients.CLIENTS))
     if options.what == "register":
         return 0 if mcp_clients.register(root, options.client, options.home, say) else 1
     problems = mcp_clients.unregister(root, say, options.client, options.home)
@@ -160,7 +160,7 @@ def main(argv=None):
         print(f"{error.filename or ''} {error.strerror or error}".strip(), file=sys.stderr, flush=True)
     except Exception as error:      # 中控台只给用户看最后几行，所以人话放在堆栈后面
         traceback.print_exc()
-        print(f"出了没料到的错（{type(error).__name__}），上面几行是给修的人看的。管家现在能不能用，运行 doctor.cmd 看", file=sys.stderr, flush=True)
+        print(f"出现未预期的错误（{type(error).__name__}），详情见上方输出。运行 doctor.cmd 可检查管家状态。", file=sys.stderr, flush=True)
     finally:
         if options.command in ("install", "uninstall", "doctor"):
             wait_for_key()

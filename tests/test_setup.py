@@ -76,7 +76,7 @@ class Installing(FakeManager):
     def test_same_version_is_only_checked_and_a_damaged_file_is_repaired(self):
         self.install("2.1.1")
         self.install("2.1.1", root=None)        # 凭安装记录找得到
-        self.assertIn("已经装着", self.output)
+        self.assertIn("已安装", self.output)
         self.assertEqual(len(self.started), 1)
         (self.root / "mcp/server.py").write_text("坏了", "utf-8")
         self.install("2.1.1")
@@ -138,7 +138,7 @@ class Installing(FakeManager):
             self.install("2.1.2")
         self.assertEqual(tree(self.root), before)
         self.assertEqual(self.started[-1], "exe 2.1.1")
-        self.assertIn("已经换回上一版", self.output)
+        self.assertIn("已回滚至上一版本", self.output)
 
     def test_interrupted_upgrade_is_undone_next_time(self):
         self.install("2.1.1")
@@ -158,7 +158,7 @@ class Installing(FakeManager):
             installing.swap(self.root, [*package.tops, "install.json"])
         self.assertNotEqual({k: v for k, v in tree(self.root).items() if k[0] != "."}, before)
         self.install("2.1.1")
-        self.assertIn("上次没装完", self.output)
+        self.assertIn("上次安装未完成", self.output)
         self.assertEqual(tree(self.root), before)
 
     def interrupted(self, stop_after=None):
@@ -252,8 +252,8 @@ class Installing(FakeManager):
         self.assertTrue((self.root / ".old/journal.json").exists())
         self.assertFalse(self.running)
         self.assertEqual(self.started[count:], ["exe 2.1.3"])       # 只有等就绪那一次
-        self.assertNotIn("重新打开", self.output)
-        self.assertIn("不要手动打开", self.output)
+        self.assertNotIn("重新启动", self.output)
+        self.assertIn("请勿手动打开", self.output)
         self.bad_version = None
         self.install("2.1.3")
         self.assertTrue(self.running)
@@ -290,7 +290,7 @@ class Installing(FakeManager):
             now = tree(self.root)
             for work in (lambda: self.install("2.1.1"), lambda: self.install("2.1.1", force=True),
                          lambda: installing.Removal(self.root).carry_out(force=True), lambda: installing.undo(self.root)):
-                with self.subTest(text=text), self.assertRaisesRegex(SetupError, "坏了"):
+                with self.subTest(text=text), self.assertRaisesRegex(SetupError, "已损坏"):
                     work()
                 self.assertEqual((tree(self.root), self.running), (now, True))
 
@@ -310,7 +310,7 @@ class Installing(FakeManager):
         self.assertFalse((self.root / "EmuWarden.exe").exists())
         self.running = False
         self.assertEqual(places.find_root(write=True), self.root)
-        with self.assertRaisesRegex(SetupError, "断在一半"):
+        with self.assertRaisesRegex(SetupError, "未完成"):
             entry.installed_root(None)
         self.install("2.1.2", root=None)
         self.assertEqual((self.root / "EmuWarden.exe").read_text("utf-8"), "exe 2.1.2")
@@ -321,7 +321,7 @@ class Installing(FakeManager):
         for device in ({"device": "ld:0", "state": "held", "owner": "甲"}, {"device": "ld:0", "state": "human_hold"},
                        {"device": "ld:0", "state": "available", "readers_count": 1}):
             self.devices = [device]
-            with self.subTest(device=device), self.assertRaisesRegex(SetupError, "还有模拟器在用"):
+            with self.subTest(device=device), self.assertRaisesRegex(SetupError, "有模拟器正在使用"):
                 self.install("2.1.2")
             self.assertEqual((self.root / "EmuWarden.exe").read_text("utf-8"), "exe 2.1.1")
         self.assertNotIn("45 秒", self.output)
@@ -360,7 +360,7 @@ class Installing(FakeManager):
         self.assertEqual([c.args[0].pid for c in ended.call_args_list], [2, 3])
         self.assertIn("claude.exe", self.output)
         ended.return_value = True
-        with self.assertRaisesRegex(SetupError, "先退出开着它们的 AI 客户端"):
+        with self.assertRaisesRegex(SetupError, "请先退出对应 AI 客户端"):
             procs.free_python(self.root, self.say)
 
     def test_damaged_package_changes_nothing(self):
@@ -368,10 +368,10 @@ class Installing(FakeManager):
         before = tree(self.root)
         folder = self.package("2.1.2")
         (folder / "app/mcp/server.py").write_text("传坏了", "utf-8")
-        with self.assertRaisesRegex(SetupError, "清单对不上"):
+        with self.assertRaisesRegex(SetupError, "校验不符"):
             self.install("2.1.2")
         self.assertEqual(tree(self.root), before)
-        with self.assertRaisesRegex(SetupError, "不是模拟器管家的安装包"):
+        with self.assertRaisesRegex(SetupError, "不是有效的模拟器管家安装包"):
             Package(self.box)
 
     def test_a_guessed_location_is_never_written(self):
@@ -395,7 +395,7 @@ class Installing(FakeManager):
         self.fake_console([{"id": "emulators", "version": "2.1.0"}])
         self.install("2.1.1")
         steps = [line for line in self.said if line.startswith("下一步：")]
-        self.assertTrue(any("还是 2.1.0 版" in s and "plugin install" in s for s in steps), self.said)
+        self.assertTrue(any("仍为 2.1.0 版" in s and "plugin install" in s for s in steps), self.said)
         self.assertTrue(any("mcp-clients.cmd" in s for s in steps), self.said)
         self.assertTrue(all("\n" not in s and len(s) <= 300 + len(str(self.box)) * 3 for s in steps), steps)
         link = self.patch(installing, "link_page")
@@ -425,7 +425,7 @@ class Uninstalling(FakeManager):
         before = tree(self.root)
         removal = installing.Removal(self.root)
         plan = "\n".join(removal.plan())
-        for part in ("退出正在跑的管家", "Codex", "开机自启"):
+        for part in ("退出运行中的管家", "Codex", "开机自启"):
             self.assertIn(part, plan)
         self.assertIn(str(data), "\n".join(removal.stays()))
         self.assertEqual(tree(self.root), before)
@@ -498,7 +498,7 @@ class Uninstalling(FakeManager):
                 (self.local / "EmuWarden/location.json").unlink()     # 便条不在也凭自启找得到
                 with self.assertRaisesRegex(SetupError, "--root"):
                     places.find_root(write=True)
-                self.assertIn("接着卸完", "\n".join(installing.Removal(self.root).plan()))
+                self.assertIn("继续卸载", "\n".join(installing.Removal(self.root).plan()))
                 real_move = installing.move
                 if step == "挪到一半":
                     with patch.object(installing, "move", side_effect=SetupError("被占着")), self.assertRaises(SetupError):
@@ -523,7 +523,7 @@ class Uninstalling(FakeManager):
         shown = io.StringIO()
         with redirect_stdout(shown):
             self.assertEqual(entry.main(["uninstall"]), 0)
-        self.assertIn("现在什么都没动", shown.getvalue())
+        self.assertIn("未执行任何修改", shown.getvalue())
         self.assertIn("\n还留着：日志、记录和设置", shown.getvalue())
         self.assertTrue(self.root.is_dir())
         (self.local / "EmuWarden/config.json").write_text("{}", "utf-8")
@@ -597,7 +597,7 @@ class Registering(Sandboxed):
         file.write_text(text, "utf-8")
         self.assertEqual(mcp_clients.unregister(self.root, self.say), [])
         self.assertEqual(file.read_text("utf-8"), text)
-        self.assertIn("算你自己的", self.output)
+        self.assertIn("视为自定义配置", self.output)
 
     def test_moved_installation_replaces_its_own_entry(self):
         self.fake_clients("claude")
@@ -619,7 +619,7 @@ class Registering(Sandboxed):
     def test_unreadable_config_is_a_reason_not_an_empty_one(self):
         self.fake_clients("claude")
         (self.user / ".claude.json").write_text("{坏", "utf-8")
-        with self.assertRaisesRegex(SetupError, "读不懂"):
+        with self.assertRaisesRegex(SetupError, "无法解析"):
             self.register("claude")
         self.assertEqual(self.calls(), [])
 
@@ -681,7 +681,7 @@ class Examining(Sandboxed):
 
     def test_other_accounts_are_looked_up_and_the_rest_is_named(self):
         self.states()
-        self.assertIn("没查：放在别处的其他账号", self.text("mcp"))
+        self.assertIn("未检查：其他位置的账号", self.text("mcp"))
         wanted, second, third = mcp_clients.command(self.root), self.box / "账号二", self.box / "账号三"
         for home, command in ((second, [wanted[0], "-u", wanted[1]]), (third, ["C:\\旧\\python.exe", "C:\\旧\\server.py"])):
             places.write_json(home / ".claude.json", {"mcpServers": {"emuwarden": {"command": command[0], "args": command[1:]}}})
@@ -698,8 +698,8 @@ class Examining(Sandboxed):
         self.assertEqual(self.states()["mcp"], "problem")
         text = self.text("mcp")
         self.assertIn(f"Claude Code（{third}） 登记的是另一份", text)
-        self.assertIn("没查：Antigravity（agy）", text)
-        self.assertNotIn("放在别处", text)
+        self.assertIn("未检查：Antigravity（agy）", text)
+        self.assertNotIn("其他位置", text)
 
     def test_not_running_old_page_and_not_installed(self):
         self.status = None

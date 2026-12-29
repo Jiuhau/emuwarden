@@ -206,7 +206,7 @@ sealed class TrayApp : ApplicationContext
         var cancelClose = new ToolStripMenuItem("这次先别自动关", null, (_, _) =>
         {
             int n = _mgr.CancelAllAutoClose();
-            _tray.ShowBalloonTip(2000, "模拟器管家（EmuWarden）", n > 0 ? $"已取消 {n} 台模拟器的自动关机" : "当前没有在倒计时的设备", ToolTipIcon.Info);
+            _tray.ShowBalloonTip(2000, "模拟器管家（EmuWarden）", n > 0 ? $"已取消 {n} 台模拟器的自动关机" : "当前无倒计时关机的设备", ToolTipIcon.Info);
         });
 
         var autoClose = new ToolStripMenuItem("空闲 5 分钟自动关模拟器") { CheckOnClick = true, Checked = _cfg.AutoClose };
@@ -250,7 +250,7 @@ sealed class TrayApp : ApplicationContext
         foreach (var s in snaps)
         {
             var d = s.State;
-            string who = d.HumanHold ? "人工持续接管中"
+            string who = d.HumanHold ? "持续接管中"
                 : d.Foreground != null ? $"{d.Foreground.Identity?.FormatWho()} 占用中"
                 : s.LiveReaders.Count > 0 ? $"{s.LiveReaders.Count} 个后台只读"
                 : "空闲";
